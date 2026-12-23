@@ -5,6 +5,7 @@ import { useLoader } from '../context/LoaderContext';
 import { useToast } from '../context/ToastContext';
 import { useLocation } from 'react-router-dom';
 import Skeleton from '../components/Skeleton';
+import { parseApiError } from '../utils/apiError';
 
 const History = () => {
   const { showLoader, hideLoader, updateLoader } = useLoader();
@@ -127,8 +128,8 @@ const History = () => {
           body: JSON.stringify({ platform: publishPlatform })
         });
         if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(errData.error || 'Failed to publish');
+          const errMsg = await parseApiError(res, 'Failed to publish');
+          throw new Error(errMsg);
         }
 
         // 2. Create Ad if toggled
@@ -140,8 +141,8 @@ const History = () => {
             body: JSON.stringify({ budget: adBudget })
           });
           if (!adRes.ok) {
-            const adErrData = await adRes.json();
-            throw new Error(adErrData.error || 'Failed to create ad');
+            const adErrMsg = await parseApiError(adRes, 'Failed to create ad');
+            throw new Error(adErrMsg);
           }
         }
       }

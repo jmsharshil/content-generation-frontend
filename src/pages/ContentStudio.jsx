@@ -4,6 +4,7 @@ import { Sparkles, Calendar as CalendarIcon, Check, Clock, Copy, X, Edit2, Image
 import { useLoader } from '../context/LoaderContext';
 import { useToast } from '../context/ToastContext';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { parseApiError } from '../utils/apiError';
 
 const ContentStudio = () => {
   const { showLoader, hideLoader, updateLoader } = useLoader();
@@ -313,8 +314,8 @@ const ContentStudio = () => {
       });
 
       if (!approveRes.ok) {
-        const err = await approveRes.json();
-        throw new Error(err.error || 'Failed to approve post.');
+        const errMsg = await parseApiError(approveRes, 'Failed to approve post.');
+        throw new Error(errMsg);
       }
 
       const createdPost = await approveRes.json();
@@ -351,9 +352,9 @@ const ContentStudio = () => {
           fetchScheduledPosts();
         }, 350);
       } else {
-        const pubErr = await publishRes.json();
+        const errMsg = await parseApiError(publishRes, 'Failed to publish directly.');
         hideLoader();
-        showToast(pubErr.error || 'Failed to publish directly.', 'error');
+        showToast(errMsg, 'error');
       }
     } catch (error) {
       clearInterval(progressInterval);

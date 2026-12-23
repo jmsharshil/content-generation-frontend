@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Globe, ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useLoader } from '../context/LoaderContext';
 import { useToast } from '../context/ToastContext';
+import { parseApiError, formatApiError } from '../utils/apiError';
 
 const MetaConnect = () => {
   const navigate = useNavigate();
@@ -47,9 +48,13 @@ const MetaConnect = () => {
         // Fallback in case the API returns an object instead of an array directly
         const pagesArray = Array.isArray(data) ? data : (data.pages || data.data || []);
         setPages(pagesArray);
+      } else {
+        const errMsg = await parseApiError(res, 'Failed to fetch Facebook pages.');
+        showToast(errMsg, 'error');
       }
     } catch (err) {
       console.error('Failed to fetch pages', err);
+      showToast('Network error while fetching Facebook pages.', 'error');
     }
   };
 
@@ -79,8 +84,9 @@ const MetaConnect = () => {
         setIsConnected(true);
         fetchPages();
       } else {
+        const errMsg = await parseApiError(response, 'Failed to link Meta account.');
         hideLoader();
-        showToast('Failed to link Meta account.', 'error');
+        showToast(errMsg, 'error');
       }
     } catch (error) {
       hideLoader();
@@ -98,11 +104,17 @@ const MetaConnect = () => {
           'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`
         }
       });
+      if (!response.ok) {
+        const errMsg = await parseApiError(response, 'Could not fetch Meta login URL.');
+        showToast(errMsg, 'error');
+        setIsConnecting(false);
+        return;
+      }
       const data = await response.json();
       if (data.auth_url) {
         window.location.href = data.auth_url;
       } else {
-        showToast("No valid URL from backend.", 'error');
+        showToast(formatApiError(data, 'No valid URL from backend.'), 'error');
         setIsConnecting(false);
       }
     } catch (error) {
@@ -133,8 +145,9 @@ const MetaConnect = () => {
           navigate('/profile');
         }, 1500);
       } else {
+        const errMsg = await parseApiError(res, 'Failed to save page.');
         hideLoader();
-        showToast('Failed to save page.', 'error');
+        showToast(errMsg, 'error');
       }
     } catch (err) {
       hideLoader();

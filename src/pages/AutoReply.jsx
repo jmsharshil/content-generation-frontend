@@ -1,7 +1,8 @@
-﻿import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import SidebarLayout from '../components/SidebarLayout';
 import { useLoader } from '../context/LoaderContext';
 import { useToast } from '../context/ToastContext';
+import { parseApiError } from '../utils/apiError';
 import { MessageSquareReply, Heart, Send, AlertCircle, CheckCircle2, XCircle, History, Image, AlignLeft } from 'lucide-react';
 
 const ToggleSwitch = ({ checked, onChange }) => (
@@ -362,7 +363,10 @@ const AutoReply = () => {
         body: JSON.stringify(payload)
       });
       if (res.ok) showToast('Settings saved!', 'success');
-      else showToast('Failed to save settings', 'error');
+      else {
+        const errMsg = await parseApiError(res, 'Failed to save settings');
+        showToast(errMsg, 'error');
+      }
     } catch (error) {
       showToast('Network error', 'error');
     } finally {

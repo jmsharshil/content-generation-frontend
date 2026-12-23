@@ -4,6 +4,7 @@ import { User, Building, Mail, Hash, Globe, Edit3, Save, X } from 'lucide-react'
 import { useToast } from '../context/ToastContext';
 import { useLoader } from '../context/LoaderContext';
 import { useNavigate } from 'react-router-dom';
+import { parseApiError, formatApiError } from '../utils/apiError';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -59,6 +60,9 @@ const Profile = () => {
               const connectedPage = pagesArray.find(p => p.id === data.page_id);
               if (connectedPage) pageName = connectedPage.name;
             }
+          } else {
+            const errMsg = await parseApiError(pagesRes, 'Failed to load Facebook pages');
+            showToast(errMsg, 'error');
           }
 
           // Fetch Ad Accounts
@@ -69,6 +73,9 @@ const Profile = () => {
             const adData = await adRes.json();
             const adArray = Array.isArray(adData) ? adData : (adData.ad_accounts || adData.data || []);
             setAdAccounts(adArray);
+          } else {
+            const errMsg = await parseApiError(adRes, 'Failed to load Meta Ad Accounts');
+            showToast(errMsg, 'error');
           }
         }
         
@@ -129,7 +136,8 @@ const Profile = () => {
         setIsEditingPage(false);
         fetchMetaStatus(); // Refresh to get updated names
       } else {
-        showToast('Failed to update page', 'error');
+        const errMsg = await parseApiError(res, 'Failed to update page');
+        showToast(errMsg, 'error');
       }
     } catch (err) {
       showToast('Network error', 'error');
@@ -160,8 +168,8 @@ const Profile = () => {
         setIsEditingAdAccount(false);
         fetchMetaStatus();
       } else {
-        const errorData = await res.json();
-        showToast(`Failed to link Ad Account: ${errorData.error || 'Unknown error'}`, 'error');
+        const errMsg = await parseApiError(res, 'Failed to link Ad Account');
+        showToast(errMsg, 'error');
       }
     } catch (err) {
       showToast('Network error while saving Ad Account', 'error');
@@ -180,11 +188,17 @@ const Profile = () => {
           'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`
         }
       });
+      if (!response.ok) {
+        const errMsg = await parseApiError(response, 'Could not fetch Meta login URL.');
+        showToast(errMsg, 'error');
+        hideLoader();
+        return;
+      }
       const data = await response.json();
       if (data.auth_url) {
         window.location.href = data.auth_url;
       } else {
-        showToast("No valid URL from backend.", 'error');
+        showToast(formatApiError(data, 'No valid URL from backend.'), 'error');
         hideLoader();
       }
     } catch (error) {

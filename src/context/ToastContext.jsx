@@ -9,13 +9,18 @@ export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
 
   const showToast = useCallback((message, type = 'info') => {
-    const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type }]);
+    const id = Date.now() + Math.random();
+    const safeMessage =
+      typeof message === 'string'
+        ? message
+        : message?.message || message?.error?.message || String(message || '');
+    setToasts(prev => [...prev, { id, message: safeMessage, type }]);
 
-    // Auto remove after 4 seconds
+    // Keep error toasts visible longer so users can read Meta API details
+    const duration = type === 'error' ? 6500 : 4000;
     setTimeout(() => {
       removeToast(id);
-    }, 4000);
+    }, duration);
   }, []);
 
   const removeToast = useCallback((id) => {
@@ -71,8 +76,8 @@ export const ToastProvider = ({ children }) => {
                 maxWidth: '400px'
               }}
             >
-              <Icon size={20} style={{ color: borderColor }} />
-              <p style={{ margin: 0, flex: 1, fontSize: '0.9rem', color: 'var(--color-text)' }}>
+              <Icon size={20} style={{ color: borderColor, flexShrink: 0 }} />
+              <p style={{ margin: 0, flex: 1, fontSize: '0.9rem', color: 'var(--color-text)', wordBreak: 'break-word' }}>
                 {toast.message}
               </p>
               <button 

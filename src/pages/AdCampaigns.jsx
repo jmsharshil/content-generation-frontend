@@ -6,6 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
 import { useLoader } from '../context/LoaderContext';
 import { useToast } from '../context/ToastContext';
 import Skeleton from '../components/Skeleton';
+import { parseApiError } from '../utils/apiError';
 
 const AdCampaigns = () => {
   const { showLoader, hideLoader } = useLoader();
@@ -191,7 +192,8 @@ const AdCampaigns = () => {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
       });
       if (!response.ok) {
-        throw new Error('Failed to sync campaign');
+        const errMsg = await parseApiError(response, 'Failed to sync campaign');
+        throw new Error(errMsg);
       }
       const data = await response.json();
       showToast('Campaign synced successfully!', 'success');
@@ -354,8 +356,8 @@ const AdCampaigns = () => {
       });
       
       if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || 'Failed to create ad campaign');
+        const errMsg = await parseApiError(res, 'Failed to create ad campaign');
+        throw new Error(errMsg);
       }
       
       hideLoader(); 

@@ -91,6 +91,7 @@ const ContentStudio = () => {
   const [selectedOptionIdx, setSelectedOptionIdx] = useState(null);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
+  const [previewImageUrl, setPreviewImageUrl] = useState(null);
   const [isEditingContent, setIsEditingContent] = useState(false);
   
   // Scheduling State
@@ -561,8 +562,11 @@ const ContentStudio = () => {
   };
 
   return (
-
-    <SidebarLayout title="Content Studio">
+    <>
+    <SidebarLayout
+      title="Content Studio"
+      subtitle="Generate AI-powered social posts, manage visuals, and schedule your content calendar."
+    >
       <div className="studio-container animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
         
         {/* Universal Header Area */}
@@ -762,15 +766,53 @@ const ContentStudio = () => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', alignItems: 'start' }}>
               {/* Left Column: Preview */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {mediaUrls[selectedOptionIdx] && (
-                  <div style={{ width: '130px', height: '130px', alignSelf: 'center', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--color-glass-border)', background: 'var(--color-bg-tertiary)', flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
-                    {mediaUrls[selectedOptionIdx].match(/\.(mp4|webm|ogg)$/i) ? (
-                      <video src={mediaUrls[selectedOptionIdx].startsWith('http') ? mediaUrls[selectedOptionIdx] : `${import.meta.env.VITE_API_URL}${mediaUrls[selectedOptionIdx]}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted loop autoPlay playsInline controls />
-                    ) : (
-                      <img src={mediaUrls[selectedOptionIdx].startsWith('http') ? mediaUrls[selectedOptionIdx] : `${import.meta.env.VITE_API_URL}${mediaUrls[selectedOptionIdx]}`} alt="Selected Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    )}
-                  </div>
-                )}
+                {mediaUrls[selectedOptionIdx] && (() => {
+                  const fullMediaUrl = mediaUrls[selectedOptionIdx].startsWith('http')
+                    ? mediaUrls[selectedOptionIdx]
+                    : `${import.meta.env.VITE_API_URL}${mediaUrls[selectedOptionIdx]}`;
+                  const isVid = mediaUrls[selectedOptionIdx].match(/\.(mp4|webm|ogg)$/i);
+                  return (
+                    <div
+                      onClick={() => !isVid && setPreviewImageUrl(fullMediaUrl)}
+                      title={!isVid ? 'Click to view full image' : ''}
+                      style={{
+                        position: 'relative',
+                        width: '130px',
+                        height: '130px',
+                        alignSelf: 'center',
+                        borderRadius: '12px',
+                        overflow: 'hidden',
+                        border: '1px solid var(--color-glass-border)',
+                        background: 'var(--color-bg-tertiary)',
+                        flexShrink: 0,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                        cursor: isVid ? 'default' : 'pointer',
+                      }}
+                    >
+                      {isVid ? (
+                        <video src={fullMediaUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted loop autoPlay playsInline controls />
+                      ) : (
+                        <>
+                          <img src={fullMediaUrl} alt="Selected Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <span style={{
+                            position: 'absolute',
+                            bottom: '6px',
+                            right: '6px',
+                            background: 'rgba(0, 0, 0, 0.65)',
+                            color: '#ffffff',
+                            fontSize: '0.65rem',
+                            fontWeight: 600,
+                            padding: '2px 6px',
+                            borderRadius: '999px',
+                            backdropFilter: 'blur(4px)',
+                          }}>
+                            View
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
                 
                 <div style={{ padding: '0.75rem', background: 'var(--color-bg-tertiary)', borderRadius: '10px', border: '1px solid var(--color-glass-border)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
@@ -1070,6 +1112,60 @@ const ContentStudio = () => {
       )}
 
     </SidebarLayout>
+    {previewImageUrl && (
+      <div
+        onClick={() => setPreviewImageUrl(null)}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.82)',
+          backdropFilter: 'blur(8px)',
+          zIndex: 2000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2rem',
+          cursor: 'zoom-out',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setPreviewImageUrl(null)}
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '24px',
+            width: '38px',
+            height: '38px',
+            borderRadius: '50%',
+            background: 'rgba(255, 255, 255, 0.14)',
+            border: '1px solid rgba(255, 255, 255, 0.25)',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+          title="Close preview"
+        >
+          <X size={20} />
+        </button>
+        <img
+          src={previewImageUrl}
+          alt="Full Preview"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            maxWidth: '90vw',
+            maxHeight: '88vh',
+            borderRadius: '14px',
+            objectFit: 'contain',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.45)',
+            cursor: 'default',
+          }}
+        />
+      </div>
+    )}
+    </>
   );
 };
 

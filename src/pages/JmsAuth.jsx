@@ -57,14 +57,34 @@ const JmsAuth = () => {
           });
           const loginData = await loginRes.json();
           if (loginRes.ok) {
+            sessionStorage.clear();
             localStorage.setItem('jwt_token', loginData.access);
             localStorage.setItem('jwt_refresh', loginData.refresh);
             hideLoader(); showToast('Account created!', 'success'); navigate('/meta-connect');
           } else { throw new Error('Auto-login failed.'); }
         } else {
+          sessionStorage.clear();
           localStorage.setItem('jwt_token', data.access);
           localStorage.setItem('jwt_refresh', data.refresh);
-          hideLoader(); showToast('Welcome back!', 'success'); navigate('/meta-connect');
+
+          let targetRoute = '/meta-connect';
+          try {
+            const metaRes = await fetch(`${import.meta.env.VITE_API_URL}/api/meta/status/`, {
+              headers: { 'Authorization': `Bearer ${data.access}` }
+            });
+            if (metaRes.ok) {
+              const metaData = await metaRes.json();
+              if (metaData.is_connected) {
+                targetRoute = '/dashboard';
+              }
+            }
+          } catch (metaErr) {
+            console.error('Meta status check error:', metaErr);
+          }
+
+          hideLoader();
+          showToast('Welcome back!', 'success');
+          navigate(targetRoute, { replace: true });
         }
       } else {
         hideLoader();

@@ -34,6 +34,7 @@ const History = () => {
 
   // Filter & Search
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   useEffect(() => {
     if (location.state?.topic) {
@@ -64,8 +65,10 @@ const History = () => {
     fetchPosts();
   }, []);
 
-  // Real-time client-side search filter across topic, caption content, and platform
+  // Real-time client-side search & status filter
   const filteredPosts = posts.filter(post => {
+    if (statusFilter === 'PUBLISHED' && post.status !== 'PUBLISHED') return false;
+    if (statusFilter === 'APPROVED' && post.status !== 'APPROVED') return false;
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase().trim();
     const topicMatch = post.topic && post.topic.toLowerCase().includes(query);
@@ -195,65 +198,90 @@ const History = () => {
   // Stats calculation
   const totalPosts = posts.length;
   const publishedCount = posts.filter(p => p.status === 'PUBLISHED').length;
+  const scheduledCount = posts.filter(p => p.status === 'APPROVED').length;
   const draftCount = posts.filter(p => p.status === 'DRAFT' || p.status === 'REVIEW').length;
 
   return (
     <>
-      <SidebarLayout title="Post History">
+      <SidebarLayout
+        title="Post History"
+        subtitle="Review, edit, publish, and track all your generated and published posts."
+        headerActions={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            {/* Search Input */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '220px' }}>
+              <Search size={14} style={{ position: 'absolute', left: '10px', color: 'var(--color-text-muted)' }} />
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Search posts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ paddingLeft: '32px', paddingRight: searchQuery ? '28px' : '10px', width: '100%', height: '34px' }}
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{
+                    position: 'absolute',
+                    right: '8px',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--color-text-muted)',
+                    cursor: 'pointer',
+                    padding: '2px',
+                    display: 'flex'
+                  }}
+                  title="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1100px', margin: '0 auto' }}>
+            {/* Status Filter Pills */}
+            <div style={{ display: 'inline-flex', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '9px', padding: '2px', gap: '2px' }}>
+              {[
+                { id: 'ALL', label: 'All', count: totalPosts },
+                { id: 'PUBLISHED', label: 'Published', count: publishedCount },
+                { id: 'APPROVED', label: 'Scheduled', count: scheduledCount },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  style={{
+                    border: 'none',
+                    borderRadius: '7px',
+                    padding: '0.26rem 0.6rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: statusFilter === tab.id ? 'var(--color-bg-secondary)' : 'transparent',
+                    color: statusFilter === tab.id ? 'var(--color-text)' : 'var(--color-text-muted)',
+                    boxShadow: statusFilter === tab.id ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {tab.label} ({tab.count})
+                </button>
+              ))}
+            </div>
 
-        {/* Top Search Bar */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-          background: 'var(--color-bg-secondary)',
-          padding: '0.85rem 1.25rem',
-          borderRadius: '14px',
-          border: '1px solid var(--color-glass-border)'
-        }}>
-          {/* Full Search Bar */}
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: 1, maxWidth: '450px' }}>
-            <Search size={16} style={{ position: 'absolute', left: '12px', color: 'var(--color-text-muted)' }} />
-            <input
-              type="text"
-              className="input-field"
-              placeholder="Search by topic, caption text, or platform..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ paddingLeft: '38px', paddingRight: searchQuery ? '32px' : '14px', width: '100%', fontSize: '0.85rem', height: '38px' }}
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                style={{
-                  position: 'absolute',
-                  right: '10px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--color-text-muted)',
-                  cursor: 'pointer',
-                  padding: '2px',
-                  display: 'flex'
-                }}
-                title="Clear search"
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-              {filteredPosts.length} post{filteredPosts.length === 1 ? '' : 's'}
-            </span>
-            <button className="btn btn-secondary" onClick={fetchPosts} title="Refresh posts" style={{ padding: '0.45rem', height: '38px', width: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}>
-              <RefreshCw size={15} color="var(--color-text-muted)" />
+            <button
+              className="btn btn-secondary"
+              onClick={fetchPosts}
+              disabled={isFetchingPosts}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.42rem 0.8rem', borderRadius: '9px', height: '34px' }}
+            >
+              <RefreshCw size={14} className={isFetchingPosts ? 'animate-spin' : ''} />
+              Refresh
             </button>
           </div>
-        </div>
+        }
+      >
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', width: '100%' }}>
 
         {/* Posts Feed Grid / Flow */}
         <div style={{
@@ -320,23 +348,23 @@ const History = () => {
                 className="hover-card animate-fade-in"
                 style={{
                   background: 'var(--color-bg-secondary)',
-                  border: isApproved ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid var(--color-glass-border)',
-                  borderRadius: '16px',
+                  border: isApproved ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+                  borderRadius: '14px',
                   display: 'flex',
                   flexDirection: 'column',
                   overflow: 'hidden',
                   transition: 'all 0.2s ease',
-                  boxShadow: isApproved ? '0 4px 18px rgba(59, 130, 246, 0.12)' : '0 4px 16px rgba(0,0,0,0.06)'
+                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)'
                 }}
               >
                 {/* Post Card Header */}
                 <div style={{
-                  padding: '0.85rem 1rem',
+                  padding: '0.8rem 1rem',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  borderBottom: '1px solid var(--color-glass-border)',
-                  background: isApproved ? 'rgba(59, 130, 246, 0.04)' : 'rgba(255,255,255,0.02)'
+                  borderBottom: '1px solid var(--color-border)',
+                  background: 'var(--color-bg-tertiary)'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     {platformName === 'both' ? (

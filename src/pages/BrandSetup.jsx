@@ -220,15 +220,24 @@ const BrandSetup = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        setTone(sessionStorage.getItem('bs_tone') ?? data.tone_of_voice ?? '');
-        setAudience(sessionStorage.getItem('bs_audience') ?? data.target_audience ?? '');
-        setGuidelines(sessionStorage.getItem('bs_guidelines') ?? data.brand_guidelines ?? '');
-        setWebsiteUrl(sessionStorage.getItem('bs_websiteUrl') ?? data.website_url ?? '');
-        setCompanyDescription(sessionStorage.getItem('bs_companyDescription') ?? data.company_description ?? '');
-        setTopic(sessionStorage.getItem('bs_topic') ?? data.topics ?? '');
-        setCategory(sessionStorage.getItem('bs_category') ?? data.default_category ?? 'Product');
-        setFbObjective(sessionStorage.getItem('bs_fbObjective') ?? data.default_fb_objective ?? 'Awareness');
-        setInstaObjective(sessionStorage.getItem('bs_instaObjective') ?? data.default_insta_objective ?? 'Brand Awareness');
+        const hasLocalEdits = sessionStorage.getItem('bs_has_edits') === 'true';
+        const pick = (key, apiVal, fallback = '') => {
+          const local = sessionStorage.getItem(key);
+          if (hasLocalEdits && local) return local;
+          const resolved = apiVal || local || fallback;
+          if (resolved) sessionStorage.setItem(key, resolved);
+          return resolved;
+        };
+
+        setTone(pick('bs_tone', data.tone_of_voice));
+        setAudience(pick('bs_audience', data.target_audience));
+        setGuidelines(pick('bs_guidelines', data.brand_guidelines));
+        setWebsiteUrl(pick('bs_websiteUrl', data.website_url));
+        setCompanyDescription(pick('bs_companyDescription', data.company_description));
+        setTopic(pick('bs_topic', data.topics));
+        setCategory(pick('bs_category', data.default_category, 'Product'));
+        setFbObjective(pick('bs_fbObjective', data.default_fb_objective, 'Awareness'));
+        setInstaObjective(pick('bs_instaObjective', data.default_insta_objective, 'Brand Awareness'));
       }
     } catch (error) {
       console.error('Failed to load brand profile', error);
@@ -351,69 +360,91 @@ const BrandSetup = () => {
   };
   
   return (
-    <SidebarLayout title="Brand Knowledge Base">
-      <div className="fade-in" style={{ width: '100%', maxWidth: '1200px', margin: '0 auto' }}>
-        
-        {/* Top Header & Action */}
-        <div className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem', position: 'sticky', top: '-1rem', zIndex: 50, padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-glass-border)' }}>
-          <p style={{ color: 'var(--color-text-muted)', margin: 0, maxWidth: '600px', lineHeight: '1.5' }}>
-            Configure your brand identity all in one place. Fill in as much detail as possible to help the AI generate perfectly tailored content for you.
-          </p>
-          <button className="btn btn-primary" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.25rem', boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)' }}>
-            <Save size={16} /> Save Profile
-          </button>
-        </div>
+    <SidebarLayout
+      title="Brand Knowledge Base"
+      subtitle="Define your brand voice, target audience, objectives, and reference assets."
+      headerActions={
+        <button
+          className="btn btn-primary"
+          onClick={handleSave}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.48rem 1.05rem', borderRadius: '9px' }}
+        >
+          <Save size={15} /> Save Profile
+        </button>
+      }
+    >
+      <div className="fade-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
 
-        {/* Topic Input Area for Generation */}
-        <div className="glass-panel hover-card" style={{ padding: '1.75rem', marginBottom: '2rem' }}>
-          <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary)' }}>
-            <Type size={20} /> AI Prompt Engine - Topic Selection
-          </h3>
-          <p style={{ color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
-            Select a quick prompt or type your topic below. When ready, click "Start Generating" to proceed to Content Studio.
-          </p>
-          <div style={{ marginBottom: '1rem' }}>
-            <MultiTagInput 
-              options={['Product Launch', 'Hiring Post', 'Tips & Tricks', 'MSME', 'AI Agents', 'Client Testimonial', 'Behind the Scenes', 'Holiday Greetings', 'Industry News', 'Special Offer', 'Company Milestone', 'Event Announcement', 'Educational Post']}
-              value={topic} 
-              onChange={(val) => { 
-                setTopic(val); 
-                sessionStorage.setItem('bs_topic', val);
-                sessionStorage.setItem('bs_has_edits', 'true'); 
-              }} 
-            />
+        {/* AI Prompt Engine - Topic Selection */}
+        <div style={{
+          padding: '1.25rem 1.4rem',
+          borderRadius: '14px',
+          background: 'var(--color-bg-secondary)',
+          border: '1px solid var(--color-border)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.85rem',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                <Type size={16} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 600, color: 'var(--color-text)' }}>
+                  AI Prompt Engine — Topic Selection
+                </h3>
+                <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.76rem', color: 'var(--color-text-muted)' }}>
+                  Select quick prompts or type a custom topic, then launch Content Studio.
+                </p>
+              </div>
+            </div>
+
+            <button
+              className="btn btn-primary"
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.48rem 1rem', borderRadius: '9px' }}
+              onClick={() => {
+                if (!topic || !topic.trim()) {
+                  showToast('Please select or enter a topic above before proceeding to Content Studio.', 'info');
+                  return;
+                }
+                sessionStorage.setItem('bs_topic', topic);
+                navigate('/studio', { state: { topic } });
+              }}
+            >
+              Start Generating &rarr;
+            </button>
           </div>
-          <button 
-            className="btn btn-primary" 
-            style={{ width: '100%' }}
-            onClick={() => {
-              if (!topic || !topic.trim()) {
-                showToast('Please select or enter a topic above before proceeding to Content Studio.', 'info');
-                return;
-              }
-              sessionStorage.setItem('bs_topic', topic);
-              navigate('/studio', { state: { topic } });
+
+          <MultiTagInput
+            options={['Product Launch', 'Hiring Post', 'Tips & Tricks', 'MSME', 'AI Agents', 'Client Testimonial', 'Behind the Scenes', 'Holiday Greetings', 'Industry News', 'Special Offer', 'Company Milestone', 'Event Announcement', 'Educational Post']}
+            value={topic}
+            onChange={(val) => {
+              setTopic(val);
+              sessionStorage.setItem('bs_topic', val);
+              sessionStorage.setItem('bs_has_edits', 'true');
             }}
-          >
-            Start Generating in Content Studio &rarr;
-          </button>
+          />
         </div>
 
-        {/* Bento Grid Layout */}
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', 
-          gap: '1.5rem',
+        {/* 2-Column Bento Grid Layout:
+            Row 1: Company Details | Voice & Audience
+            Row 2: Brand Guidelines | Global Post Settings
+            Row 3: Company Logo | Brand Documents */}
+        <div className="bs-two-col-grid" style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: '1rem',
           alignItems: 'stretch'
         }}>
-          
+
           {/* Card 1: Company Details */}
-          <div className="glass-panel hover-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', height: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '0.4rem', borderRadius: 'var(--radius-sm)', color: 'var(--color-primary)' }}>
-                <Building size={18} />
+          <div style={{ padding: '1.25rem 1.4rem', borderRadius: '14px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.7rem' }}>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                <Building size={15} />
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Company Details</h3>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-text)' }}>Company Details</h3>
             </div>
             
             <div>
@@ -448,12 +479,12 @@ const BrandSetup = () => {
           </div>
 
           {/* Card 2: Voice & Audience */}
-          <div className="glass-panel hover-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', height: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ background: 'rgba(139, 92, 246, 0.1)', padding: '0.4rem', borderRadius: 'var(--radius-sm)', color: 'var(--color-secondary)' }}>
-                <Users size={18} />
+          <div style={{ padding: '1.25rem 1.4rem', borderRadius: '14px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.7rem' }}>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                <Users size={15} />
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Voice & Audience</h3>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-text)' }}>Voice &amp; Audience</h3>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -488,12 +519,12 @@ const BrandSetup = () => {
           </div>
 
           {/* Card 3: Guidelines */}
-          <div className="glass-panel hover-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', height: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ background: 'rgba(245, 158, 11, 0.1)', padding: '0.4rem', borderRadius: 'var(--radius-sm)', color: '#f59e0b' }}>
-                <Check size={18} />
+          <div style={{ padding: '1.25rem 1.4rem', borderRadius: '14px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.7rem' }}>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                <Check size={15} />
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Brand Guidelines</h3>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-text)' }}>Brand Guidelines</h3>
             </div>
             
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -512,145 +543,17 @@ const BrandSetup = () => {
             </div>
           </div>
 
-          {/* Card 4: Company Logo Upload */}
-          <div className="glass-panel hover-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', height: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <div style={{ background: 'rgba(16, 185, 129, 0.1)', padding: '0.4rem', borderRadius: 'var(--radius-sm)', color: '#10b981' }}>
-                  <Upload size={18} />
-                </div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Company Logo</h3>
+          {/* Card 4 (Row 2 Right): Global Post Settings */}
+          <div style={{ padding: '1.25rem 1.4rem', borderRadius: '14px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.7rem' }}>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                <Check size={15} />
               </div>
-              
-            </div>
-
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <div 
-                style={{ 
-                  border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-md)', 
-                  padding: '2rem 1.5rem', textAlign: 'center', cursor: 'pointer',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  transition: 'all var(--transition-fast)', flex: 1, minHeight: '100px'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--color-primary)'}
-                onMouseOut={(e) => e.currentTarget.style.borderColor = 'var(--color-border)'}
-                onClick={() => logoInputRef.current?.click()}
-                onDragOver={handleDragOver}
-                onDrop={(e) => handleDrop(e, 'LOGO')}
-              >
-                <input 
-                  type="file" accept="image/*" ref={logoInputRef} style={{ display: 'none' }} onChange={(e) => handleFileChange(e, 'LOGO')} 
-                />
-                <Upload size={24} color="var(--color-text-muted)" style={{ marginBottom: '0.75rem' }} />
-                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 500 }}>Upload Logo</p>
-              </div>
-
-              {assets.filter(a => a.explicit_type === 'LOGO' || a.asset_type === 'LOGO').length > 0 && (
-                <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  {assets.filter(a => a.explicit_type === 'LOGO' || a.asset_type === 'LOGO').map((asset, idx) => {
-                    const isImage = true;
-                    const previewUrl = asset.isNew ? URL.createObjectURL(asset.fileObj) : (asset.url.startsWith('http') ? asset.url : `${import.meta.env.VITE_API_URL}${asset.url}`);
-                    return (
-                      <div key={idx} style={{ 
-                        position: 'relative', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)',
-                        overflow: 'hidden', width: '80px', height: '80px', display: 'flex', flexDirection: 'column', 
-                        alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg)'
-                      }}>
-                        <img src={previewUrl} alt={asset.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        <button 
-                          onClick={(e) => handleDeleteAsset(e, assets.indexOf(asset), asset)}
-                          style={{
-                            position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.6)', color: '#ffffff', 
-                            border: 'none', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', 
-                            alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0
-                          }}
-                        ><X size={10} /></button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 5: Brand Documents Upload */}
-          <div className="glass-panel hover-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', height: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <div style={{ background: 'rgba(239, 68, 68, 0.1)', padding: '0.4rem', borderRadius: 'var(--radius-sm)', color: '#ef4444' }}>
-                  <FileText size={18} />
-                </div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Brand Documents</h3>
-              </div>
-              
-            </div>
-
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <div 
-                style={{ 
-                  border: '1px dashed var(--color-border)', borderRadius: 'var(--radius-md)', 
-                  padding: '2rem 1.5rem', textAlign: 'center', cursor: 'pointer',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  transition: 'all var(--transition-fast)', flex: 1, minHeight: '100px'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--color-primary)'}
-                onMouseOut={(e) => e.currentTarget.style.borderColor = 'var(--color-border)'}
-                onClick={() => docInputRef.current?.click()}
-                onDragOver={handleDragOver}
-                onDrop={(e) => handleDrop(e, 'DOCUMENT')}
-              >
-                <input 
-                  type="file" multiple accept=".pdf,.doc,.docx,.txt" ref={docInputRef} style={{ display: 'none' }} onChange={(e) => handleFileChange(e, 'DOCUMENT')} 
-                />
-                <Upload size={24} color="var(--color-text-muted)" style={{ marginBottom: '0.75rem' }} />
-                <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 500 }}>Upload Knowledge Base Documents</p>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>PDF, DOCX, TXT</p>
-              </div>
-
-              {assets.filter(a => a.explicit_type === 'DOCUMENT' || a.asset_type === 'DOCUMENT').length > 0 && (
-                <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  {assets.filter(a => a.explicit_type === 'DOCUMENT' || a.asset_type === 'DOCUMENT').map((asset, idx) => {
-                    return (
-                      <div key={idx} style={{ 
-                        position: 'relative', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)',
-                        overflow: 'hidden', width: '80px', height: '80px', display: 'flex', flexDirection: 'column', 
-                        alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg)'
-                      }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', color: '#e11d48', width: '100%' }}>
-                          <FileText size={24} />
-                          <span style={{ fontSize: '0.55rem', marginTop: '0.4rem', textAlign: 'center', width: '90%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--color-text)' }}>
-                            {asset.name}
-                          </span>
-                        </div>
-                        <button 
-                          onClick={(e) => handleDeleteAsset(e, assets.indexOf(asset), asset)}
-                          style={{
-                            position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.6)', color: '#ffffff', 
-                            border: 'none', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', 
-                            alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0
-                          }}
-                        ><X size={10} /></button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-          {/* Card 6: Post Default Settings */}
-          <div className="glass-panel hover-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', height: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '0.4rem', borderRadius: 'var(--radius-sm)', color: 'var(--color-primary)' }}>
-                <Check size={18} />
-              </div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Global Post Settings</h3>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-text)' }}>Global Post Settings</h3>
             </div>
             
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="label" style={{ margin: 0 }}>Default Category</label>
-                
-              </div>
+              <label className="label" style={{ margin: 0 }}>Default Category</label>
               <MultiTagInput 
                 options={['Product', 'Service', 'Event', 'Offer', 'Educational']} 
                 value={category} 
@@ -659,10 +562,7 @@ const BrandSetup = () => {
             </div>
 
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="label" style={{ margin: 0 }}>Facebook Default Objective</label>
-                
-              </div>
+              <label className="label" style={{ margin: 0 }}>Facebook Default Objective</label>
               <MultiTagInput 
                 options={['Awareness', 'Engagement', 'Traffic', 'Leads', 'Sales']} 
                 value={fbObjective} 
@@ -671,10 +571,7 @@ const BrandSetup = () => {
             </div>
 
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="label" style={{ margin: 0 }}>Instagram Default Objective</label>
-                
-              </div>
+              <label className="label" style={{ margin: 0 }}>Instagram Default Objective</label>
               <MultiTagInput 
                 options={['Brand Awareness', 'Reach', 'Engagement', 'Conversions']} 
                 value={instaObjective} 
@@ -682,6 +579,195 @@ const BrandSetup = () => {
               />
             </div>
           </div>
+
+          {/* Card 5 (Row 3 Left): Company Logo */}
+          {(() => {
+            const logoAssets = assets.filter(a => a.explicit_type === 'LOGO' || a.asset_type === 'LOGO');
+            return (
+              <div style={{ padding: '1.25rem 1.4rem', borderRadius: '14px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.7rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                      <Upload size={15} />
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-text)' }}>Company Logo</h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => logoInputRef.current?.click()}
+                    style={{ padding: '0.32rem 0.7rem', fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                  >
+                    <Upload size={13} /> {logoAssets.length > 0 ? 'Add / Replace' : 'Upload'}
+                  </button>
+                </div>
+
+                <input
+                  type="file" accept="image/*" ref={logoInputRef} style={{ display: 'none' }} onChange={(e) => handleFileChange(e, 'LOGO')}
+                />
+
+                <div
+                  style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}
+                  onDragOver={handleDragOver}
+                  onDrop={(e) => handleDrop(e, 'LOGO')}
+                >
+                  {logoAssets.length > 0 ? (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'center' }}>
+                      {logoAssets.map((asset, idx) => {
+                        const previewUrl = asset.isNew
+                          ? URL.createObjectURL(asset.fileObj)
+                          : (asset.url.startsWith('http') ? asset.url : `${import.meta.env.VITE_API_URL}${asset.url}`);
+                        return (
+                          <div key={idx} style={{
+                            position: 'relative',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '12px',
+                            overflow: 'hidden',
+                            width: '120px',
+                            height: '120px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            background: 'var(--color-bg-tertiary)',
+                            padding: '0.5rem',
+                          }}>
+                            <img src={previewUrl} alt={asset.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteAsset(e, assets.indexOf(asset), asset)}
+                              title="Remove Logo"
+                              style={{
+                                position: 'absolute', top: '6px', right: '6px', background: 'rgba(0,0,0,0.65)', color: '#ffffff',
+                                border: 'none', borderRadius: '50%', width: '22px', height: '22px', display: 'flex',
+                                alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0
+                              }}
+                            ><X size={12} /></button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        border: '1px dashed var(--color-border)', borderRadius: '10px',
+                        padding: '1.75rem 1.25rem', textAlign: 'center', cursor: 'pointer',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                        transition: 'all var(--transition-fast)', flex: 1, minHeight: '110px'
+                      }}
+                      onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--color-primary)'}
+                      onMouseOut={(e) => e.currentTarget.style.borderColor = 'var(--color-border)'}
+                      onClick={() => logoInputRef.current?.click()}
+                    >
+                      <Upload size={22} color="var(--color-text-muted)" style={{ marginBottom: '0.5rem' }} />
+                      <p style={{ margin: 0, fontWeight: 500, color: 'var(--color-text)' }}>Click or drag logo here</p>
+                      <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.76rem', color: 'var(--color-text-muted)' }}>PNG, JPG, SVG</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Card 6 (Row 3 Right): Brand Documents */}
+          {(() => {
+            const docAssets = assets.filter(a => a.explicit_type === 'DOCUMENT' || a.asset_type === 'DOCUMENT');
+            return (
+              <div style={{ padding: '1.25rem 1.4rem', borderRadius: '14px', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.7rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                      <FileText size={15} />
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-text)' }}>Brand Documents</h3>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => docInputRef.current?.click()}
+                    style={{ padding: '0.32rem 0.7rem', fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                  >
+                    <Upload size={13} /> Upload
+                  </button>
+                </div>
+
+                <input
+                  type="file" multiple accept=".pdf,.doc,.docx,.txt" ref={docInputRef} style={{ display: 'none' }} onChange={(e) => handleFileChange(e, 'DOCUMENT')}
+                />
+
+                <div
+                  style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: docAssets.length > 0 ? 'flex-start' : 'center' }}
+                  onDragOver={handleDragOver}
+                  onDrop={(e) => handleDrop(e, 'DOCUMENT')}
+                >
+                  {docAssets.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {docAssets.map((asset, idx) => {
+                        const fileUrl = asset.isNew
+                          ? null
+                          : (asset.url?.startsWith('http') ? asset.url : `${import.meta.env.VITE_API_URL}${asset.url}`);
+                        return (
+                          <div key={idx} style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '0.65rem',
+                            padding: '0.6rem 0.8rem',
+                            borderRadius: '10px',
+                            background: 'var(--color-bg-tertiary)',
+                            border: '1px solid var(--color-border)',
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                              <FileText size={16} color="var(--color-primary)" style={{ flexShrink: 0 }} />
+                              {fileUrl ? (
+                                <a
+                                  href={fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ color: 'var(--color-text)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'none' }}
+                                >
+                                  {asset.name}
+                                </a>
+                              ) : (
+                                <span style={{ color: 'var(--color-text)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {asset.name}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteAsset(e, assets.indexOf(asset), asset)}
+                              title="Remove Document"
+                              style={{
+                                background: 'transparent', color: 'var(--color-text-muted)',
+                                border: 'none', borderRadius: '6px', width: '24px', height: '24px', display: 'flex',
+                                alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0
+                              }}
+                            ><X size={14} /></button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        border: '1px dashed var(--color-border)', borderRadius: '10px',
+                        padding: '1.75rem 1.25rem', textAlign: 'center', cursor: 'pointer',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                        transition: 'all var(--transition-fast)', flex: 1, minHeight: '110px'
+                      }}
+                      onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--color-primary)'}
+                      onMouseOut={(e) => e.currentTarget.style.borderColor = 'var(--color-border)'}
+                      onClick={() => docInputRef.current?.click()}
+                    >
+                      <Upload size={22} color="var(--color-text-muted)" style={{ marginBottom: '0.5rem' }} />
+                      <p style={{ margin: 0, fontWeight: 500, color: 'var(--color-text)' }}>Click or drag documents here</p>
+                      <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.76rem', color: 'var(--color-text-muted)' }}>PDF, DOCX, TXT</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
       
@@ -695,6 +781,11 @@ const BrandSetup = () => {
           scrollbar-width: none !important;
         }
         
+        @media (max-width: 860px) {
+          .bs-two-col-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
         .fade-in {
           animation: fadeIn 0.4s ease-out;
         }

@@ -1,15 +1,73 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, BookOpen, PenTool, LogOut, Sun, Moon, Menu, X, User, PanelLeftClose, PanelLeftOpen, Megaphone, MessageSquareReply, Clock } from 'lucide-react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { LayoutDashboard, BookOpen, PenTool, LogOut, Sun, Moon, Menu, X, User, PanelLeftClose, PanelLeftOpen, Megaphone, MessageSquareReply, Clock, ChevronDown, ChevronRight, Rocket, List, BarChart3, Settings, History, Send } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
-const SidebarLayout = ({ children, title }) => {
+const SidebarLayout = ({ children, title, subtitle, headerActions }) => {
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast } = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem('sidebar_collapsed') === 'true');
+  const [expandedMenus, setExpandedMenus] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sidebar_expanded_menus');
+      const parsed = saved ? JSON.parse(saved) : {};
+      return {
+        ...parsed,
+        ...(location.pathname.startsWith('/ad-campaigns') ? { '/ad-campaigns': true } : {}),
+        ...(location.pathname.startsWith('/auto-reply') ? { '/auto-reply': true } : {}),
+      };
+    } catch {
+      return {
+        '/ad-campaigns': location.pathname.startsWith('/ad-campaigns'),
+        '/auto-reply': location.pathname.startsWith('/auto-reply'),
+      };
+    }
+  });
+
+  const updateExpandedMenus = (updater) => {
+    setExpandedMenus(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      try {
+        localStorage.setItem('sidebar_expanded_menus', JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+  const [hoveredItem, setHoveredItem] = useState(null);
+  const hoverCloseTimer = React.useRef(null);
+
+  const openHoverMenu = (item, el) => {
+    if (!isCollapsed) return;
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+    const rect = el.getBoundingClientRect();
+    setHoveredItem({ item, top: rect.top });
+  };
+
+  const scheduleCloseHoverMenu = () => {
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+    hoverCloseTimer.current = setTimeout(() => {
+      setHoveredItem(null);
+    }, 120);
+  };
+
+  const cancelCloseHoverMenu = () => {
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+  };
+
+  const toggleCollapse = () => {
+    setHoveredItem(null);
+    setIsCollapsed(prev => {
+      const next = !prev;
+      localStorage.setItem('sidebar_collapsed', String(next));
+      return next;
+    });
+  };
   const [businessName, setBusinessName] = useState(() => localStorage.getItem('business_name') || 'JMS Automation');
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem('user_email') || '');
 
@@ -54,15 +112,72 @@ const SidebarLayout = ({ children, title }) => {
     fetchMetaStatus();
   }, [navigate, showToast]);
 
-  const navItems = [
-    { name: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={19} /> },
-    { name: 'Brand Setup', path: '/brand-setup', icon: <BookOpen size={19} /> },
-    { name: 'Content Studio', path: '/studio', icon: <PenTool size={19} /> },
-    { name: 'History', path: '/history', icon: <Clock size={19} /> },
-    { name: 'Ad Campaigns', path: '/ad-campaigns', icon: <Megaphone size={19} /> },
-    { name: 'Auto-Reply', path: '/auto-reply', icon: <MessageSquareReply size={19} /> },
-    { name: 'Profile', path: '/profile', icon: <User size={19} /> },
+  React.useEffect(() => {
+    if (location.pathname.startsWith('/ad-campaigns')) {
+      updateExpandedMenus(prev => (prev['/ad-campaigns'] ? prev : { ...prev, '/ad-campaigns': true }));
+    } else if (location.pathname.startsWith('/auto-reply')) {
+      updateExpandedMenus(prev => (prev['/auto-reply'] ? prev : { ...prev, '/auto-reply': true }));
+    }
+  }, [location.pathname]);
+
+  const navGroups = [
+    {
+      label: 'Overview',
+      items: [
+        { name: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={19} /> },
+      ],
+    },
+    {
+      label: 'Setup & Content',
+      items: [
+        { name: 'Brand Setup', path: '/brand-setup', icon: <BookOpen size={19} /> },
+        { name: 'Content Studio', path: '/studio', icon: <PenTool size={19} /> },
+        { name: 'History', path: '/history', icon: <Clock size={19} /> },
+      ],
+    },
+    {
+      label: 'Automation & Ads',
+      items: [
+        {
+          name: 'Ad Campaigns',
+          path: '/ad-campaigns',
+          defaultPath: '/ad-campaigns/create',
+          icon: <Megaphone size={19} />,
+          subItems: [
+            { name: 'Create Campaign', path: '/ad-campaigns/create', icon: <Rocket size={15} /> },
+            { name: 'Campaign History', path: '/ad-campaigns/history', icon: <List size={15} /> },
+            { name: 'Performance', path: '/ad-campaigns/performance', icon: <BarChart3 size={15} /> },
+          ],
+        },
+        {
+          name: 'Auto-Reply',
+          path: '/auto-reply',
+          defaultPath: '/auto-reply/settings',
+          icon: <MessageSquareReply size={19} />,
+          subItems: [
+            { name: 'Reply Rules', path: '/auto-reply/settings', icon: <Settings size={15} /> },
+            { name: 'Reply History', path: '/auto-reply/reply-history', icon: <History size={15} /> },
+            { name: 'DM History', path: '/auto-reply/dm-history', icon: <Send size={15} /> },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Account',
+      items: [
+        { name: 'Profile', path: '/profile', icon: <User size={19} /> },
+      ],
+    },
   ];
+
+  const handleParentClick = (item) => {
+    if (isCollapsed) {
+      navigate(item.defaultPath || item.path);
+      setSidebarOpen(false);
+      return;
+    }
+    updateExpandedMenus(prev => ({ ...prev, [item.path]: !prev[item.path] }));
+  };
 
   const handleLogout = async () => {
     try {
@@ -79,8 +194,14 @@ const SidebarLayout = ({ children, title }) => {
     }
     localStorage.removeItem('jwt_token');
     localStorage.removeItem('jwt_refresh');
+    localStorage.removeItem('user_id');
     localStorage.removeItem('business_name');
     localStorage.removeItem('user_email');
+    localStorage.removeItem('meta_is_connected');
+    localStorage.removeItem('meta_page_id');
+    localStorage.removeItem('meta_page_name');
+    localStorage.removeItem('meta_ad_account_id');
+    sessionStorage.clear();
     showToast('Logged out successfully', 'success');
     navigate('/auth');
   };
@@ -113,38 +234,31 @@ const SidebarLayout = ({ children, title }) => {
           borderRight: '1px solid var(--color-border)',
           display: 'flex',
           flexDirection: 'column',
-          padding: isCollapsed ? '1rem 0.5rem' : '1.25rem 1rem',
+          padding: isCollapsed ? '1rem 0.5rem' : '1rem 0.85rem',
           position: 'fixed',
           height: '100vh',
           zIndex: 20,
-          boxShadow: '4px 0 24px rgba(0, 0, 0, 0.15)',
+          boxShadow: '2px 0 12px rgba(0, 0, 0, 0.05)',
           transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)'
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingBottom: '1rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--color-border)', alignItems: 'center' }}>
-
-          {/* Top Row: Toggle Button */}
-          <div style={{ width: '100%', display: 'flex', justifyContent: isCollapsed ? 'center' : 'flex-end', padding: isCollapsed ? '0' : '0 0.25rem' }}>
-            <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="desktop-only"
-              title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-              style={{
-                background: 'rgba(255, 255, 255, 0.04)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)',
-                color: 'var(--color-text-muted)', cursor: 'pointer', padding: '6px', display: 'flex',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)', transition: 'all 0.2s'
-              }}
-            >
-              {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            </button>
-          </div>
-
-          {/* Bottom Row: Logo */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '48px', width: '100%' }}>
+        {/* Header: Centered Logo */}
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0.35rem 0 0.9rem',
+            marginBottom: '0.75rem',
+            borderBottom: '1px solid var(--color-border)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '40px', width: '100%' }}>
             <img
               src="https://hrmsknowcraftstorage.blob.core.windows.net/media/JMS.png"
               alt="JMS Logo"
-              style={{ height: isCollapsed ? '28px' : '44px', maxWidth: '100%', objectFit: 'contain', transition: 'all 0.25s' }}
+              style={{ height: isCollapsed ? '26px' : '38px', maxWidth: '100%', objectFit: 'contain', transition: 'all 0.25s' }}
             />
           </div>
 
@@ -154,102 +268,377 @@ const SidebarLayout = ({ children, title }) => {
             onClick={() => setSidebarOpen(false)}
             style={{
               background: 'none', border: 'none', color: 'var(--color-text-muted)',
-              cursor: 'pointer', padding: '6px', display: 'none', position: 'absolute', right: '12px', top: '16px'
+              cursor: 'pointer', padding: '6px', display: 'none', position: 'absolute', right: '4px', top: '6px'
             }}
           >
             <X size={20} />
           </button>
         </div>
 
-        <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          {navItems.map(item => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              onClick={handleNavClick}
-              title={isCollapsed ? item.name : ''}
-              style={({ isActive }) => ({
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
-                gap: '0.85rem',
-                padding: isCollapsed ? '0.75rem 0' : '0.65rem 0.9rem',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '0.9rem',
-                letterSpacing: '0.01em',
-                color: isActive ? '#ffffff' : 'var(--color-text-muted)',
-                background: isActive 
-                  ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.22) 0%, rgba(99, 102, 241, 0.16) 100%)' 
-                  : 'transparent',
-                borderLeft: isActive && !isCollapsed ? '3px solid var(--color-primary)' : '3px solid transparent',
-                border: isActive ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid transparent',
-                fontWeight: isActive ? '600' : '500',
-                transition: 'all var(--transition-fast)',
-                textDecoration: 'none'
+        <nav className="sidebar-nav" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem', overflowY: 'auto', paddingRight: '2px' }}>
+          {navGroups.map((group, groupIndex) => (
+            <div key={group.label} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              {!isCollapsed ? (
+                <div
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    color: 'var(--color-text-muted)',
+                    opacity: 0.75,
+                    padding: '0 0.75rem 0.2rem',
+                  }}
+                >
+                  {group.label}
+                </div>
+              ) : (
+                groupIndex > 0 && (
+                  <div style={{ height: '1px', background: 'var(--color-border)', margin: '0.15rem 0.5rem 0.35rem' }} />
+                )
+              )}
+
+              {group.items.map(item => {
+                if (item.subItems) {
+                  const isParentActive = location.pathname.startsWith(item.path);
+                  const isExpanded = !!expandedMenus[item.path];
+
+                  return (
+                    <div key={item.path} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleParentClick(item)}
+                        onMouseEnter={(e) => openHoverMenu(item, e.currentTarget)}
+                        onMouseLeave={scheduleCloseHoverMenu}
+                        className={`sidebar-nav-item ${isParentActive ? 'active' : ''}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: isCollapsed ? 'center' : 'space-between',
+                          gap: '0.75rem',
+                          padding: isCollapsed ? '0.65rem 0' : '0.58rem 0.8rem',
+                          borderRadius: 'var(--radius-md)',
+                          letterSpacing: '0.01em',
+                          color: isParentActive ? 'var(--color-nav-active-text)' : 'var(--color-text-muted)',
+                          background: isParentActive ? 'var(--color-nav-active-bg)' : 'transparent',
+                          border: isParentActive ? '1px solid var(--color-nav-active-border)' : '1px solid transparent',
+                          fontWeight: isParentActive ? '600' : '500',
+                          transition: 'all var(--transition-fast)',
+                          cursor: 'pointer',
+                          width: '100%',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                          <span style={{ display: 'flex', flexShrink: 0 }}>{item.icon}</span>
+                          {!isCollapsed && <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</span>}
+                        </span>
+                        {!isCollapsed && (
+                          <span style={{ display: 'flex', flexShrink: 0, opacity: 0.7 }}>
+                            {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                          </span>
+                        )}
+                      </button>
+
+                      {!isCollapsed && isExpanded && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2px',
+                            marginLeft: '1.3rem',
+                            paddingLeft: '0.65rem',
+                            marginTop: '2px',
+                            marginBottom: '4px',
+                            borderLeft: '1.5px solid var(--color-border)',
+                          }}
+                        >
+                          {item.subItems.map(sub => {
+                            const isSubActive = location.pathname === sub.path;
+
+                            return (
+                              <NavLink
+                                key={sub.path}
+                                to={sub.path}
+                                onClick={handleNavClick}
+                                className={`sidebar-sub-item ${isSubActive ? 'active' : ''}`}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.6rem',
+                                  padding: '0.45rem 0.7rem',
+                                  borderRadius: 'var(--radius-sm)',
+                                  letterSpacing: '0.01em',
+                                  color: isSubActive ? 'var(--color-nav-active-text)' : 'var(--color-text-muted)',
+                                  background: isSubActive ? 'var(--color-subnav-active-bg)' : 'transparent',
+                                  fontWeight: isSubActive ? '600' : '500',
+                                  transition: 'all var(--transition-fast)',
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                <span style={{ display: 'flex', flexShrink: 0, opacity: isSubActive ? 1 : 0.8 }}>{sub.icon}</span>
+                                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub.name}</span>
+                              </NavLink>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    onClick={handleNavClick}
+                    onMouseEnter={(e) => openHoverMenu(item, e.currentTarget)}
+                    onMouseLeave={scheduleCloseHoverMenu}
+                    className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+                    style={({ isActive }) => ({
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: isCollapsed ? 'center' : 'flex-start',
+                      gap: '0.75rem',
+                      padding: isCollapsed ? '0.65rem 0' : '0.58rem 0.8rem',
+                      borderRadius: 'var(--radius-md)',
+                      letterSpacing: '0.01em',
+                      color: isActive ? 'var(--color-nav-active-text)' : 'var(--color-text-muted)',
+                      background: isActive ? 'var(--color-nav-active-bg)' : 'transparent',
+                      border: isActive ? '1px solid var(--color-nav-active-border)' : '1px solid transparent',
+                      fontWeight: isActive ? '600' : '500',
+                      transition: 'all var(--transition-fast)',
+                      textDecoration: 'none'
+                    })}
+                  >
+                    <span style={{ display: 'flex', flexShrink: 0 }}>{item.icon}</span>
+                    {!isCollapsed && <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</span>}
+                  </NavLink>
+                );
               })}
-            >
-              {item.icon}
-              {!isCollapsed && <span>{item.name}</span>}
-            </NavLink>
+            </div>
           ))}
         </nav>
 
         {/* User profile & footer actions */}
-        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', marginTop: '0.5rem' }}>
+        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem', marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           {!isCollapsed ? (
             <div style={{
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '0.65rem 0.8rem',
-              marginBottom: '0.75rem'
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.6rem',
+              padding: '0.25rem 0.25rem 0.5rem',
             }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', flexShrink: 0, boxShadow: '0 0 8px rgba(16, 185, 129, 0.6)' }}></div>
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{businessName}</span>
-              </div>
-              {userEmail && (
-                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.25rem', paddingLeft: '1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {userEmail}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  background: 'var(--color-bg-tertiary)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 600,
+                  flexShrink: 0,
+                  fontSize: '0.82rem',
+                }}>
+                  {businessName
+                    ? businessName.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+                    : 'JM'}
                 </div>
-              )}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {businessName}
+                  </div>
+                  {userEmail && (
+                    <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {userEmail}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                title="Logout"
+                className="sidebar-logout-btn"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--color-text-muted)',
+                  padding: '6px',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  borderRadius: 'var(--radius-md)',
+                  flexShrink: 0,
+                  transition: 'all var(--transition-fast)',
+                }}
+              >
+                <LogOut size={18} />
+              </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }} title={businessName}>
-              <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--color-primary), #6366f1)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.95rem', fontWeight: 'bold', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)' }}>
-                {businessName ? businessName.charAt(0).toUpperCase() : 'B'}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', paddingBottom: '0.35rem' }}>
+              <div
+                title={businessName}
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '50%',
+                  background: 'var(--color-bg-tertiary)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
+                }}
+              >
+                {businessName
+                  ? businessName.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+                  : 'JM'}
               </div>
+              <button
+                onClick={handleLogout}
+                title="Logout"
+                className="sidebar-logout-btn"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--color-text-muted)',
+                  padding: '6px',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  borderRadius: 'var(--radius-md)',
+                  transition: 'all var(--transition-fast)',
+                }}
+              >
+                <LogOut size={17} />
+              </button>
             </div>
           )}
 
-          <button
-            onClick={handleLogout}
-            title={isCollapsed ? "Logout" : ""}
+          {/* Bottom divider + Collapse/Expand toggle */}
+          <div
+            className="desktop-only"
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: isCollapsed ? 'center' : 'flex-start', gap: '0.75rem',
-              color: 'var(--color-text-muted)', fontSize: '0.88rem', fontWeight: '500',
-              padding: isCollapsed ? '0.7rem 0' : '0.6rem 0.85rem', background: 'none', border: '1px solid transparent',
-              cursor: 'pointer', width: '100%', borderRadius: 'var(--radius-md)',
-              transition: 'all var(--transition-fast)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = 'var(--color-danger)';
-              e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = 'var(--color-text-muted)';
-              e.currentTarget.style.background = 'none';
+              borderTop: '1px solid var(--color-border)',
+              paddingTop: '0.5rem',
+              display: 'flex',
+              justifyContent: isCollapsed ? 'center' : 'flex-end',
             }}
           >
-            <LogOut size={18} />
-            {!isCollapsed && <span>Logout</span>}
-          </button>
+            <button
+              onClick={toggleCollapse}
+              className="sidebar-icon-btn"
+              title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--color-text-muted)',
+                padding: '6px',
+                background: 'transparent',
+                border: '1px solid transparent',
+                cursor: 'pointer',
+                borderRadius: 'var(--radius-md)',
+                transition: 'all var(--transition-fast)',
+              }}
+            >
+              {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Collapsed Hover Popover (Label + Clickable Submenus) */}
+      {isCollapsed && hoveredItem && (
+        <div
+          onMouseEnter={cancelCloseHoverMenu}
+          onMouseLeave={scheduleCloseHoverMenu}
+          style={{
+            position: 'fixed',
+            left: '78px',
+            top: `${hoveredItem.top}px`,
+            zIndex: 50,
+            minWidth: hoveredItem.item.subItems ? '195px' : 'max-content',
+            background: 'var(--color-bg-secondary)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.16)',
+            padding: hoveredItem.item.subItems ? '0.45rem' : '0.45rem 0.75rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '3px',
+          }}
+        >
+          <div
+            style={{
+              fontWeight: 600,
+              color: 'var(--color-text)',
+              padding: hoveredItem.item.subItems ? '0.3rem 0.55rem 0.4rem' : '0',
+              borderBottom: hoveredItem.item.subItems ? '1px solid var(--color-border)' : 'none',
+              marginBottom: hoveredItem.item.subItems ? '2px' : '0',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {hoveredItem.item.name}
+          </div>
+
+          {hoveredItem.item.subItems && hoveredItem.item.subItems.map(sub => {
+            const isSubActive = location.pathname === sub.path;
+
+            return (
+              <NavLink
+                key={sub.path}
+                to={sub.path}
+                onClick={() => {
+                  setHoveredItem(null);
+                  handleNavClick();
+                }}
+                className={`sidebar-sub-item ${isSubActive ? 'active' : ''}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  padding: '0.45rem 0.6rem',
+                  borderRadius: 'var(--radius-sm)',
+                  color: isSubActive ? 'var(--color-nav-active-text)' : 'var(--color-text-muted)',
+                  background: isSubActive ? 'var(--color-subnav-active-bg)' : 'transparent',
+                  fontWeight: isSubActive ? '600' : '500',
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                  transition: 'all var(--transition-fast)',
+                }}
+              >
+                <span style={{ display: 'flex', flexShrink: 0 }}>{sub.icon}</span>
+                <span>{sub.name}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="main-content" style={{ flex: 1, marginLeft: sidebarWidth, padding: '1.25rem 1.5rem', transition: 'margin-left 0.25s ease-in-out' }}>
-        <header style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <header style={{
+          marginBottom: '1.25rem',
+          paddingBottom: subtitle ? '0.9rem' : '0',
+          borderBottom: subtitle ? '1px solid var(--color-border)' : 'none',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.75rem'
+        }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             {/* Hamburger button for mobile */}
             <button
@@ -262,23 +651,53 @@ const SidebarLayout = ({ children, title }) => {
             >
               <Menu size={20} />
             </button>
-            <h1 style={{ margin: 0 }}>{title}</h1>
+            <div>
+              <h1 style={{ margin: 0 }}>{title}</h1>
+              {subtitle && (
+                <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+                  {subtitle}
+                </p>
+              )}
+            </div>
           </div>
-          <button
-            className="btn btn-secondary"
-            style={{ padding: '0.35rem', borderRadius: '50%' }}
-            onClick={toggleTheme}
-          >
-            {isDark ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            {headerActions}
+            <button
+              className="btn btn-secondary"
+              style={{ padding: '0.4rem', borderRadius: '50%' }}
+              onClick={toggleTheme}
+            >
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+          </div>
         </header>
         <main className="animate-fade-in">
           {children}
         </main>
       </div>
 
-      {/* Responsive styles injected as a <style> tag */}
+      {/* Responsive & interaction styles injected as a <style> tag */}
       <style>{`
+        .sidebar-nav::-webkit-scrollbar {
+          width: 4px;
+        }
+        .sidebar-nav::-webkit-scrollbar-thumb {
+          background: var(--color-border);
+          border-radius: 4px;
+        }
+        .sidebar-nav-item:not(.active):hover,
+        .sidebar-sub-item:not(.active):hover {
+          background: var(--color-bg-tertiary) !important;
+          color: var(--color-text) !important;
+        }
+        .sidebar-icon-btn:hover {
+          color: var(--color-text) !important;
+          border-color: var(--color-primary) !important;
+        }
+        .sidebar-logout-btn:hover {
+          color: var(--color-danger) !important;
+          background: rgba(239, 68, 68, 0.1) !important;
+        }
         @media (max-width: 768px) {
           .desktop-only {
             display: none !important;

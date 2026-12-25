@@ -30,9 +30,8 @@ const TabButton = ({ id, activeTab, setActiveTab, icon, label, count }) => (
       background: activeTab === id ? 'rgba(59,130,246,0.15)' : 'transparent',
       color: activeTab === id ? 'var(--color-primary)' : 'var(--color-text-muted)',
       border: activeTab === id ? '1px solid rgba(59,130,246,0.3)' : '1px solid var(--color-border)',
-      borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem',
-      fontWeight: activeTab === id ? 600 : 400, transition: 'all 0.2s',
-      fontFamily: 'var(--font-primary)'
+      borderRadius: '8px', cursor: 'pointer',
+      letterSpacing: '0.01em', fontWeight: activeTab === id ? 600 : 500, transition: 'all 0.2s'
     }}
   >
     {icon}
@@ -255,25 +254,37 @@ const PostGroupedHistory = ({ logs, logRenderer, icon, emptyMessage }) => {
   );
 };
 
-const AutoReply = () => {
+const AUTOREPLY_CACHE_KEY = 'jms_autoreply_settings';
+
+const getCachedAutoReply = () => {
+  try {
+    const raw = sessionStorage.getItem(AUTOREPLY_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const AutoReply = ({ section = 'settings' }) => {
   const { showLoader, hideLoader } = useLoader();
   const { showToast } = useToast();
+  const cached = useMemo(() => getCachedAutoReply(), []);
 
   // Facebook: Auto-reply to comments
-  const [fbReplyText, setFbReplyText] = useState('');
-  const [fbAutoReplyActive, setFbAutoReplyActive] = useState(false);
+  const [fbReplyText, setFbReplyText] = useState(() => cached?.fb_reply_text || '');
+  const [fbAutoReplyActive, setFbAutoReplyActive] = useState(() => cached?.fb_auto_reply_active || false);
 
   // Instagram: Auto-reply to comments
-  const [igReplyText, setIgReplyText] = useState('');
-  const [igAutoReplyActive, setIgAutoReplyActive] = useState(false);
+  const [igReplyText, setIgReplyText] = useState(() => cached?.ig_reply_text || '');
+  const [igAutoReplyActive, setIgAutoReplyActive] = useState(() => cached?.ig_auto_reply_active || false);
 
   // Facebook DM on Like
-  const [fbDmText, setFbDmText] = useState('');
-  const [fbDmOnLikeActive, setFbDmOnLikeActive] = useState(false);
+  const [fbDmText, setFbDmText] = useState(() => cached?.fb_dm_text || '');
+  const [fbDmOnLikeActive, setFbDmOnLikeActive] = useState(() => cached?.fb_dm_on_like_active || false);
 
   // Instagram DM on Like
-  const [igDmText, setIgDmText] = useState('');
-  const [igDmOnLikeActive, setIgDmOnLikeActive] = useState(false);
+  const [igDmText, setIgDmText] = useState(() => cached?.ig_dm_text || '');
+  const [igDmOnLikeActive, setIgDmOnLikeActive] = useState(() => cached?.ig_dm_on_like_active || false);
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -283,8 +294,8 @@ const AutoReply = () => {
   const [isLoadingLogs, setIsLoadingLogs] = useState(true);
   const [isLoadingDmLogs, setIsLoadingDmLogs] = useState(true);
 
-  // Active tab
-  const [activeTab, setActiveTab] = useState('settings');
+  // Active section from route
+  const activeTab = ['settings', 'comment-history', 'dm-history'].includes(section) ? section : 'settings';
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -294,14 +305,29 @@ const AutoReply = () => {
         });
         if (res.ok) {
           const data = await res.json();
-          setFbReplyText(data.fb_reply_text || data.reply_text || '');
-          setFbAutoReplyActive(data.fb_auto_reply_active || false);
-          setIgReplyText(data.ig_reply_text || data.reply_text || '');
-          setIgAutoReplyActive(data.ig_auto_reply_active || false);
-          setFbDmText(data.fb_dm_text || '');
-          setFbDmOnLikeActive(data.fb_dm_on_like_active || false);
-          setIgDmText(data.ig_dm_text || '');
-          setIgDmOnLikeActive(data.ig_dm_on_like_active || false);
+          const normalized = {
+            fb_reply_text: data.fb_reply_text || data.reply_text || '',
+            fb_auto_reply_active: data.fb_auto_reply_active || false,
+            ig_reply_text: data.ig_reply_text || data.reply_text || '',
+            ig_auto_reply_active: data.ig_auto_reply_active || false,
+            fb_dm_text: data.fb_dm_text || '',
+            fb_dm_on_like_active: data.fb_dm_on_like_active || false,
+            ig_dm_text: data.ig_dm_text || '',
+            ig_dm_on_like_active: data.ig_dm_on_like_active || false,
+          };
+          setFbReplyText(normalized.fb_reply_text);
+          setFbAutoReplyActive(normalized.fb_auto_reply_active);
+          setIgReplyText(normalized.ig_reply_text);
+          setIgAutoReplyActive(normalized.ig_auto_reply_active);
+          setFbDmText(normalized.fb_dm_text);
+          setFbDmOnLikeActive(normalized.fb_dm_on_like_active);
+          setIgDmText(normalized.ig_dm_text);
+          setIgDmOnLikeActive(normalized.ig_dm_on_like_active);
+          try {
+            sessionStorage.setItem(AUTOREPLY_CACHE_KEY, JSON.stringify(normalized));
+          } catch {
+            // ignore storage errors
+          }
         }
       } catch (error) { console.error(error); }
     };
@@ -334,10 +360,10 @@ const AutoReply = () => {
       finally { setIsLoadingDmLogs(false); }
     };
 
-    fetchSettings();
-    fetchAutoReplyLogs();
-    fetchDmLogs();
-  }, []);
+    if (activeTab === 'settings') fetchSettings();
+    else if (activeTab === 'comment-history') fetchAutoReplyLogs();
+    else if (activeTab === 'dm-history') fetchDmLogs();
+  }, [activeTab]);
 
   const saveSettings = async (overrides = {}) => {
     setIsSaving(true);
@@ -362,7 +388,14 @@ const AutoReply = () => {
         },
         body: JSON.stringify(payload)
       });
-      if (res.ok) showToast('Settings saved!', 'success');
+      if (res.ok) {
+        try {
+          sessionStorage.setItem(AUTOREPLY_CACHE_KEY, JSON.stringify(payload));
+        } catch {
+          // ignore storage errors
+        }
+        showToast('Settings saved!', 'success');
+      }
       else {
         const errMsg = await parseApiError(res, 'Failed to save settings');
         showToast(errMsg, 'error');
@@ -382,111 +415,141 @@ const AutoReply = () => {
     });
   };
 
-  return (
-    <SidebarLayout title="Automation Settings">
-      <div style={{ maxWidth: '900px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+  const pageMeta = {
+    settings: {
+      title: 'Auto-Reply Rules',
+      subtitle: 'Configure automated comment replies and DM triggers for Facebook and Instagram.',
+    },
+    'comment-history': {
+      title: 'Reply History',
+      subtitle: 'Review all automated comment replies sent on your Facebook and Instagram posts.',
+    },
+    'dm-history': {
+      title: 'DM History',
+      subtitle: 'Track all automated direct messages sent to users who engaged with your posts.',
+    },
+  }[activeTab] || {
+    title: 'Automation Settings',
+    subtitle: 'Configure automated comment replies, DM triggers, and review engagement logs.',
+  };
 
-        {/* Tab Navigation */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <TabButton id="settings" activeTab={activeTab} setActiveTab={setActiveTab} icon={<MessageSquareReply size={16} />} label="Settings" />
-          <TabButton id="comment-history" activeTab={activeTab} setActiveTab={setActiveTab} icon={<History size={16} />} label="Reply History" count={autoReplyLogs.length} />
-          <TabButton id="dm-history" activeTab={activeTab} setActiveTab={setActiveTab} icon={<Send size={16} />} label="DM History" count={autoDmLogs.length} />
-        </div>
+  return (
+    <SidebarLayout
+      title={pageMeta.title}
+      subtitle={pageMeta.subtitle}
+      headerActions={
+        activeTab === 'settings' ? (
+          <button
+            className="btn btn-primary"
+            onClick={() => saveSettings()}
+            disabled={isSaving}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.48rem 1.05rem', borderRadius: '9px' }}
+          >
+            {isSaving ? 'Saving...' : 'Save Rules'}
+          </button>
+        ) : null
+      }
+    >
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
 
         {/* ==================== SETTINGS TAB ==================== */}
         {activeTab === 'settings' && (
           <>
-            {/* Section Header: Auto-Reply to Comments */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <MessageSquareReply size={18} color="var(--color-primary)" />
-              <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--color-text)' }}>Auto-Reply to Comments</h2>
+            {/* Section 1: Auto-Reply to Comments (2-column) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                  <MessageSquareReply size={15} />
+                </div>
+                <h2 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 600, color: 'var(--color-text)' }}>Auto-Reply to Comments</h2>
+              </div>
+
+              <div className="ar-two-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                <AutomationCard
+                  icon={fbIcon}
+                  iconBg="linear-gradient(135deg, rgba(24,119,242,0.15), rgba(59,130,246,0.1))"
+                  title="Facebook Auto-Reply"
+                  subtitle="Reply to comments on your Facebook Page posts"
+                  checked={fbAutoReplyActive}
+                  onToggle={(e) => {
+                    const checked = e.target.checked;
+                    setFbAutoReplyActive(checked);
+                    saveSettings({ fb_auto_reply_active: checked });
+                  }}
+                  textValue={fbReplyText}
+                  onTextChange={(e) => setFbReplyText(e.target.value)}
+                  placeholder="e.g. Thanks for your comment! We appreciate your feedback"
+                />
+
+                <AutomationCard
+                  icon={igIcon}
+                  iconBg="linear-gradient(135deg, rgba(228,64,95,0.15), rgba(252,175,69,0.1))"
+                  title="Instagram Auto-Reply"
+                  subtitle="Reply to comments on your Instagram posts"
+                  checked={igAutoReplyActive}
+                  onToggle={(e) => {
+                    const checked = e.target.checked;
+                    setIgAutoReplyActive(checked);
+                    saveSettings({ ig_auto_reply_active: checked });
+                  }}
+                  textValue={igReplyText}
+                  onTextChange={(e) => setIgReplyText(e.target.value)}
+                  placeholder="e.g. Hey! Thanks for commenting. We'll get back to you soon!"
+                />
+              </div>
             </div>
 
-            {/* Facebook Auto-Reply */}
-            <AutomationCard
-              icon={fbIcon}
-              iconBg="linear-gradient(135deg, rgba(24,119,242,0.15), rgba(59,130,246,0.1))"
-              title="Facebook Auto-Reply"
-              subtitle="Reply to comments on your Facebook Page posts"
-              checked={fbAutoReplyActive}
-              onToggle={(e) => {
-                const checked = e.target.checked;
-                setFbAutoReplyActive(checked);
-                saveSettings({ fb_auto_reply_active: checked });
-              }}
-              textValue={fbReplyText}
-              onTextChange={(e) => setFbReplyText(e.target.value)}
-              placeholder="e.g. Thanks for your comment! We appreciate your feedback &#128588;"
-            />
+            {/* Section 2: Auto DM on Comment (2-column) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
+                  <Send size={14} />
+                </div>
+                <h2 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 600, color: 'var(--color-text)' }}>Auto DM on Comment</h2>
+              </div>
 
-            {/* Instagram Auto-Reply */}
-            <AutomationCard
-              icon={igIcon}
-              iconBg="linear-gradient(135deg, rgba(228,64,95,0.15), rgba(252,175,69,0.1))"
-              title="Instagram Auto-Reply"
-              subtitle="Reply to comments on your Instagram posts"
-              checked={igAutoReplyActive}
-              onToggle={(e) => {
-                const checked = e.target.checked;
-                setIgAutoReplyActive(checked);
-                saveSettings({ ig_auto_reply_active: checked });
-              }}
-              textValue={igReplyText}
-              onTextChange={(e) => setIgReplyText(e.target.value)}
-              placeholder="e.g. Hey! Thanks for commenting &#10084;&#65039; We'll get back to you soon!"
-            />
+              <div className="ar-two-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                <AutomationCard
+                  icon={fbIcon}
+                  iconBg="linear-gradient(135deg, rgba(24,119,242,0.15), rgba(59,130,246,0.1))"
+                  title="Facebook Auto-DM"
+                  subtitle="Send a private DM to users who comment on your Facebook posts"
+                  checked={fbDmOnLikeActive}
+                  onToggle={(e) => {
+                    const checked = e.target.checked;
+                    setFbDmOnLikeActive(checked);
+                    saveSettings({ fb_dm_on_like_active: checked });
+                  }}
+                  textValue={fbDmText}
+                  onTextChange={(e) => setFbDmText(e.target.value)}
+                  placeholder="e.g. Hey! Thanks for your comment! Here is the link..."
+                />
 
-            {/* Section Header: DM on Comment */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <MessageSquareReply size={18} color="#3b82f6" />
-              <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--color-text)' }}>Auto DM on Comment</h2>
+                <AutomationCard
+                  icon={igIcon}
+                  iconBg="linear-gradient(135deg, rgba(228,64,95,0.15), rgba(252,175,69,0.1))"
+                  title="Instagram Auto-DM"
+                  subtitle="Send a private DM to users who comment on your Instagram posts"
+                  checked={igDmOnLikeActive}
+                  onToggle={(e) => {
+                    const checked = e.target.checked;
+                    setIgDmOnLikeActive(checked);
+                    saveSettings({ ig_dm_on_like_active: checked });
+                  }}
+                  textValue={igDmText}
+                  onTextChange={(e) => setIgDmText(e.target.value)}
+                  placeholder="e.g. Thanks for your comment! Here is the link you requested..."
+                />
+              </div>
             </div>
 
-            {/* Facebook DM on Comment */}
-            <AutomationCard
-              icon={fbIcon}
-              iconBg="linear-gradient(135deg, rgba(24,119,242,0.15), rgba(59,130,246,0.1))"
-              title="Facebook Auto-DM (On Comment)"
-              subtitle="Send a private DM to users who comment on your Facebook posts"
-              heartColor="#3b82f6"
-              checked={fbDmOnLikeActive}
-              onToggle={(e) => {
-                const checked = e.target.checked;
-                setFbDmOnLikeActive(checked);
-                saveSettings({ fb_dm_on_like_active: checked });
-              }}
-              textValue={fbDmText}
-              onTextChange={(e) => setFbDmText(e.target.value)}
-              placeholder="e.g. Hey! Thanks for your comment! Here is the link..."
-            />
-
-            {/* Instagram DM on Comment */}
-            <AutomationCard
-              icon={igIcon}
-              iconBg="linear-gradient(135deg, rgba(228,64,95,0.15), rgba(252,175,69,0.1))"
-              title="Instagram Auto-DM (On Comment)"
-              subtitle="Send a private DM to users who comment on your posts"
-              heartColor="#E4405F"
-              checked={igDmOnLikeActive}
-              onToggle={(e) => {
-                const checked = e.target.checked;
-                setIgDmOnLikeActive(checked);
-                saveSettings({ ig_dm_on_like_active: checked });
-              }}
-              textValue={igDmText}
-              onTextChange={(e) => setIgDmText(e.target.value)}
-              placeholder="e.g. Thanks for your comment! Here is the link you requested..."
-            />
-
-            {/* Save All Button */}
-            <button
-              className="btn btn-primary"
-              onClick={() => saveSettings()}
-              disabled={isSaving}
-              style={{ width: '100%', justifyContent: 'center', padding: '0.85rem', fontSize: '0.95rem', borderRadius: '10px' }}
-            >
-              {isSaving ? 'Saving...' : 'Save All Settings'}
-            </button>
+            <style>{`
+              @media (max-width: 860px) {
+                .ar-two-col {
+                  grid-template-columns: 1fr !important;
+                }
+              }
+            `}</style>
           </>
         )}
 

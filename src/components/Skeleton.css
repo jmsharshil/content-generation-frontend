@@ -1,32 +1,32 @@
-﻿.skeleton {
-  background: var(--bg-card, #2a2d3e);
-  background-image: linear-gradient(
-    90deg,
-    transparent 0,
-    rgba(128, 128, 128, 0.1) 20%,
-    rgba(128, 128, 128, 0.2) 60%,
-    transparent
-  );
+.skeleton {
+  background: var(--ocean-indigo, #0d0739);
+  background-image: linear-gradient(90deg,
+      transparent 0%,
+      rgba(18, 17, 84, 0.7) 25%,
+      rgba(247, 247, 252, 0.08) 50%,
+      rgba(18, 17, 84, 0.7) 75%,
+      transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 [data-theme="light"] .skeleton {
-  background: var(--bg-card, #ffffff);
-  background-image: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0) 0,
-    rgba(0, 0, 0, 0.05) 20%,
-    rgba(0, 0, 0, 0.1) 60%,
-    rgba(0, 0, 0, 0)
-  );
+  background: var(--whisper-cool, #f7f7fc);
+  background-image: linear-gradient(90deg,
+      transparent 0%,
+      var(--whisper-pure, #ffffff) 30%,
+      var(--whisper-lilac, #fbf8fc) 55%,
+      var(--whisper-pure, #ffffff) 80%,
+      transparent 100%);
+  border: 1px solid var(--color-border, #e5e4ee);
 }
 
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
@@ -43,4 +43,3 @@
 .skeleton.rect {
   border-radius: 8px;
 }
-

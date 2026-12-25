@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import SidebarLayout from '../components/SidebarLayout';
 import Stepper from '../components/Stepper';
 import { Rocket, RefreshCw, Target, LayoutTemplate, Link as LinkIcon, IndianRupee, CheckCircle2, List, Calendar, UploadCloud, X, Eye, Clock, BarChart3, Activity, Users, MousePointerClick, TrendingUp, BarChart2, DollarSign } from 'lucide-react';
@@ -8,11 +9,20 @@ import { useToast } from '../context/ToastContext';
 import Skeleton from '../components/Skeleton';
 import { parseApiError } from '../utils/apiError';
 
-const AdCampaigns = () => {
+const AdCampaigns = ({ section = 'CREATE' }) => {
   const { showLoader, hideLoader } = useLoader();
   const { showToast } = useToast();
-  
-  const [activeTab, setActiveTab] = useState('CREATE'); // 'CREATE' or 'HISTORY'
+  const navigate = useNavigate();
+
+  const activeTab = ['CREATE', 'HISTORY', 'PERFORMANCE'].includes(section) ? section : 'CREATE';
+  const setActiveTab = (tab) => {
+    const routeMap = {
+      CREATE: '/ad-campaigns/create',
+      HISTORY: '/ad-campaigns/history',
+      PERFORMANCE: '/ad-campaigns/performance',
+    };
+    navigate(routeMap[tab] || '/ad-campaigns/create');
+  };
   
   const [posts, setPosts] = useState([]);
   const [isFetchingPosts, setIsFetchingPosts] = useState(true);
@@ -649,53 +659,102 @@ const AdCampaigns = () => {
         return null;
     }
   };
+  const pageMeta = {
+    CREATE: {
+      title: 'Create Campaign',
+      subtitle: 'Boost your published posts or launch a new Meta ad campaign from scratch.',
+    },
+    HISTORY: {
+      title: 'Campaign History',
+      subtitle: 'Review, manage, and inspect all your launched Meta ad campaigns.',
+    },
+    PERFORMANCE: {
+      title: 'Campaign Performance',
+      subtitle: 'Track reach, impressions, clicks, and spend insights across your campaigns.',
+    },
+  }[activeTab] || {
+    title: 'Ad Campaigns',
+    subtitle: 'Create Meta ad campaigns, review campaign history, and monitor performance insights.',
+  };
+
   return (
-    <SidebarLayout title="Ad Campaigns">
-      
-      {!isWizardOpen && (
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.5rem' }}>
-          <button 
-            onClick={() => setActiveTab('CREATE')}
-            style={{ 
-              background: 'none', border: 'none', color: activeTab === 'CREATE' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-              fontSize: '1rem', fontWeight: 600, padding: '0.5rem 1rem', cursor: 'pointer',
-              borderBottom: activeTab === 'CREATE' ? '2px solid var(--color-primary)' : '2px solid transparent'
-            }}>
-            <Rocket size={16} style={{ display: 'inline', marginRight: '0.5rem', verticalAlign: 'text-bottom' }} />
-            Create Campaign
-          </button>
-          <button 
-            onClick={() => setActiveTab('HISTORY')}
-            style={{ 
-              background: 'none', border: 'none', color: activeTab === 'HISTORY' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-              fontSize: '1rem', fontWeight: 600, padding: '0.5rem 1rem', cursor: 'pointer',
-              borderBottom: activeTab === 'HISTORY' ? '2px solid var(--color-primary)' : '2px solid transparent'
-            }}>
-            <List size={16} style={{ display: 'inline', marginRight: '0.5rem', verticalAlign: 'text-bottom' }} />
-            Campaign History
-          </button>
-          <button 
-            onClick={() => setActiveTab('PERFORMANCE')}
-            style={{ 
-              background: 'none', border: 'none', color: activeTab === 'PERFORMANCE' ? 'var(--color-primary)' : 'var(--color-text-muted)',
-              fontSize: '1rem', fontWeight: 600, padding: '0.5rem 1rem', cursor: 'pointer',
-              borderBottom: activeTab === 'PERFORMANCE' ? '2px solid var(--color-primary)' : '2px solid transparent'
-            }}>
-            <BarChart3 size={16} style={{ display: 'inline', marginRight: '0.5rem', verticalAlign: 'text-bottom' }} />
-            Performance
-          </button>
-        </div>
-      )}
+    <SidebarLayout
+      title={pageMeta.title}
+      subtitle={pageMeta.subtitle}
+      headerActions={
+        !isWizardOpen ? (
+          activeTab === 'CREATE' ? (
+            <>
+              <button
+                className="btn btn-secondary"
+                onClick={handleCreateFromScratch}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.85rem', borderRadius: '9px' }}
+              >
+                <Rocket size={14} /> Create from Scratch
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={fetchPosts}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.85rem', borderRadius: '9px' }}
+              >
+                <RefreshCw size={14} /> Refresh
+              </button>
+            </>
+          ) : activeTab === 'HISTORY' ? (
+            <button
+              className="btn btn-secondary"
+              onClick={fetchHistory}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.85rem', borderRadius: '9px' }}
+            >
+              <RefreshCw size={14} /> Refresh
+            </button>
+          ) : activeTab === 'PERFORMANCE' ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'inline-flex', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '9px', padding: '2px', gap: '2px' }}>
+                {[
+                  { value: 'Today', label: 'Today' },
+                  { value: 'Last 7 Days', label: '7D' },
+                  { value: 'Last 30 Days', label: '30D' },
+                  { value: 'This Month', label: 'Month' },
+                ].map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setDateRange(opt.value)}
+                    style={{
+                      border: 'none',
+                      borderRadius: '7px',
+                      padding: '0.26rem 0.6rem',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      background: dateRange === opt.value ? 'var(--color-bg-secondary)' : 'transparent',
+                      color: dateRange === opt.value ? 'var(--color-text)' : 'var(--color-text-muted)',
+                      boxShadow: dateRange === opt.value ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="btn btn-secondary"
+                onClick={handleSyncAll}
+                disabled={isSyncingAll}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.42rem 0.85rem', borderRadius: '9px', height: '34px' }}
+              >
+                <RefreshCw size={14} className={isSyncingAll ? 'spin' : ''} />
+                {isSyncingAll ? 'Syncing...' : 'Sync Data'}
+              </button>
+            </div>
+          ) : null
+        ) : null
+      }
+    >
 
       {activeTab === 'PERFORMANCE' && !isWizardOpen ? (
         <div style={{ animation: 'fadeIn 0.3s ease' }}>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <button className="btn btn-secondary" onClick={handleSyncAll} disabled={isSyncingAll} style={{ padding: '0.4rem 0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <RefreshCw size={14} className={isSyncingAll ? "spin" : ""} />
-              {isSyncingAll ? 'Syncing...' : 'Sync Data'}
-            </button>
-          </div>
 
           {/* Analytics Charts */}
           {(() => {
@@ -710,14 +769,34 @@ const AdCampaigns = () => {
               }
             });
 
-            const StatCard = ({ icon: Icon, title, value, iconBg, iconColor }) => (
-              <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '12px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={18} color={iconColor} />
+            const StatCard = ({ icon: Icon, title, value }) => (
+              <div style={{
+                padding: '1.1rem 1.25rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.85rem',
+                background: 'var(--color-bg-secondary)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '14px',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>{title}</span>
+                  <div style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    background: 'var(--color-bg-tertiary)',
+                    border: '1px solid var(--color-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--color-primary)',
+                  }}>
+                    <Icon size={15} />
+                  </div>
                 </div>
-                <div>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--color-text)', marginBottom: '0.3rem', fontFamily: 'monospace' }}>{value}</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{title}</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
+                  {value}
                 </div>
               </div>
             );
@@ -807,84 +886,88 @@ const AdCampaigns = () => {
             };
 
             return (
-              <div style={{ marginBottom: '3rem' }}>
-                {/* Overall Stats Cards */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1rem' }}>
-                  <StatCard icon={DollarSign} title="Total Spend" value={`₹${totalSpend.toFixed(2)}`} iconBg="rgba(16, 185, 129, 0.1)" iconColor="#10b981" />
-                  <StatCard icon={Eye} title="Impressions" value={totalImpressions.toLocaleString(undefined, {minimumFractionDigits: 2})} iconBg="rgba(59, 130, 246, 0.1)" iconColor="#3b82f6" />
-                  <StatCard icon={Users} title="Reach" value={totalReach.toLocaleString(undefined, {minimumFractionDigits: 2})} iconBg="rgba(59, 130, 246, 0.1)" iconColor="#3b82f6" />
-                  <StatCard icon={MousePointerClick} title="Clicks" value={totalClicks.toLocaleString(undefined, {minimumFractionDigits: 2})} iconBg="rgba(16, 185, 129, 0.1)" iconColor="#10b981" />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
-                  <StatCard icon={Activity} title="CTR" value={`${avgCtr.toFixed(2)}%`} iconBg="rgba(234, 179, 8, 0.1)" iconColor="#eab308" />
-                  <StatCard icon={BarChart2} title="CPM" value={`₹${avgCpm.toFixed(2)}`} iconBg="rgba(249, 115, 22, 0.1)" iconColor="#f97316" />
-                  <StatCard icon={Target} title="CPC" value={`₹${avgCpc.toFixed(2)}`} iconBg="rgba(239, 68, 68, 0.1)" iconColor="#ef4444" />
-                  <StatCard icon={TrendingUp} title="Conversions" value={totalConversions.toLocaleString(undefined, {minimumFractionDigits: 2})} iconBg="rgba(16, 185, 129, 0.1)" iconColor="#10b981" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+                {/* Overall Stats Cards (2 rows of 4) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.9rem' }}>
+                  <StatCard icon={DollarSign} title="Total Spend" value={`₹${totalSpend.toFixed(2)}`} />
+                  <StatCard icon={Eye} title="Impressions" value={totalImpressions.toLocaleString()} />
+                  <StatCard icon={Users} title="Reach" value={totalReach.toLocaleString()} />
+                  <StatCard icon={MousePointerClick} title="Clicks" value={totalClicks.toLocaleString()} />
+                  <StatCard icon={Activity} title="CTR" value={`${avgCtr.toFixed(2)}%`} />
+                  <StatCard icon={BarChart2} title="CPM" value={`₹${avgCpm.toFixed(2)}`} />
+                  <StatCard icon={Target} title="CPC" value={`₹${avgCpc.toFixed(2)}`} />
+                  <StatCard icon={TrendingUp} title="Conversions" value={totalConversions.toLocaleString()} />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '2rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '0.9rem' }}>
                   {/* Chart 1: Spend Over Time */}
-                  <div className="glass-panel" style={{ padding: '1.5rem', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '12px' }}>
-                    <div style={{ marginBottom: '1.5rem' }}>
-                      <h4 style={{ margin: 0, color: 'var(--color-text)', fontSize: '0.9rem' }}>Spend Over Time</h4>
+                  <div style={{ padding: '1.25rem 1.35rem', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', borderRadius: '14px' }}>
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: 0, color: 'var(--color-text)', fontSize: '0.95rem', fontWeight: 600 }}>Spend Over Time</h4>
+                      <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>Daily ad spend trend ({dateRange})</p>
                     </div>
-                    <div style={{ width: '100%', height: 280 }}>
+                    <div style={{ width: '100%', height: 250 }}>
                       {dailyChartData.length > 0 ? (
                         <ResponsiveContainer>
-                          <LineChart data={dailyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                            <XAxis dataKey="date" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dy={10} />
-                            <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dx={-10} />
+                          <LineChart data={dailyChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.6} vertical={false} />
+                            <XAxis dataKey="date" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dy={8} />
+                            <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                             <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--color-border)', strokeWidth: 1 }} />
-                            <Line type="monotone" dataKey="Spend" stroke="#3b82f6" strokeWidth={3} dot={false} activeDot={{ r: 6, fill: '#3b82f6', strokeWidth: 0 }} />
+                            <Line type="monotone" dataKey="Spend" stroke="var(--color-primary)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--color-primary)', strokeWidth: 0 }} />
                           </LineChart>
                         </ResponsiveContainer>
                       ) : (
-                        <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>No data for this period</div>
+                        <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>No data for this period</div>
                       )}
                     </div>
                   </div>
 
                   {/* Chart 2: Impressions vs Clicks */}
-                  <div className="glass-panel" style={{ padding: '1.5rem', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '12px' }}>
-                    <div style={{ marginBottom: '1.5rem' }}>
-                      <h4 style={{ margin: 0, color: 'var(--color-text)', fontSize: '0.9rem' }}>Impressions vs Clicks</h4>
+                  <div style={{ padding: '1.25rem 1.35rem', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', borderRadius: '14px' }}>
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: 0, color: 'var(--color-text)', fontSize: '0.95rem', fontWeight: 600 }}>Impressions vs Clicks</h4>
+                      <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>Daily reach &amp; click engagement ({dateRange})</p>
                     </div>
-                    <div style={{ width: '100%', height: 280 }}>
+                    <div style={{ width: '100%', height: 250 }}>
                       {dailyChartData.length > 0 ? (
                         <ResponsiveContainer>
-                          <LineChart data={dailyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                            <XAxis dataKey="date" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dy={10} />
-                            <YAxis yAxisId="left" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dx={-10} />
-                            <YAxis yAxisId="right" orientation="right" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dx={10} />
+                          <LineChart data={dailyChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.6} vertical={false} />
+                            <XAxis dataKey="date" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} dy={8} />
+                            <YAxis yAxisId="left" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                            <YAxis yAxisId="right" orientation="right" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                             <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--color-border)', strokeWidth: 1 }} />
-                            <Line yAxisId="left" type="monotone" dataKey="Impressions" stroke="#8b5cf6" strokeWidth={3} dot={false} activeDot={{ r: 6, fill: '#8b5cf6', strokeWidth: 0 }} />
-                            <Line yAxisId="right" type="monotone" dataKey="Clicks" stroke="#06b6d4" strokeWidth={3} dot={false} activeDot={{ r: 6, fill: '#06b6d4', strokeWidth: 0 }} />
+                            <Line yAxisId="left" type="monotone" dataKey="Impressions" stroke="var(--color-primary)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--color-primary)', strokeWidth: 0 }} />
+                            <Line yAxisId="right" type="monotone" dataKey="Clicks" stroke="var(--color-accent)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--color-accent)', strokeWidth: 0 }} />
                           </LineChart>
                         </ResponsiveContainer>
                       ) : (
-                        <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>No data for this period</div>
+                        <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>No data for this period</div>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="glass-panel" style={{ padding: '1.5rem', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '12px', overflowX: 'auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                    <h4 style={{ margin: 0, color: 'var(--color-text)', fontSize: '0.95rem' }}>Campaign Performance</h4>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', padding: '0.3rem 0.8rem', background: 'var(--color-border)', borderRadius: '16px' }}>{uniqueCampaigns.length} campaigns</span>
+                <div style={{ padding: '1.25rem 1.35rem', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', borderRadius: '14px', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <h4 style={{ margin: 0, color: 'var(--color-text)', fontSize: '0.95rem', fontWeight: 600 }}>Campaign Breakdown</h4>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', padding: '0.22rem 0.65rem', background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', borderRadius: '999px', fontWeight: 600 }}>
+                      {uniqueCampaigns.length} campaigns
+                    </span>
                   </div>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
                     <thead>
-                      <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>Campaign</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>DATE</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>IMPRESSIONS</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>CLICKS</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>SPEND</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>CTR</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>CPM</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>CPC</th>
-                        <th style={{ padding: '1rem', fontWeight: 500 }}>Status</th>
+                      <tr style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-bg-tertiary)', color: 'var(--color-text-muted)' }}>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>Campaign</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>Date</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>Impressions</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>Clicks</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>Spend</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>CTR</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>CPM</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>CPC</th>
+                        <th style={{ padding: '0.75rem 0.9rem', fontWeight: 600 }}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -929,11 +1012,6 @@ const AdCampaigns = () => {
         </div>
       ) : activeTab === 'HISTORY' && !isWizardOpen ? (
         <div style={{ animation: 'fadeIn 0.3s ease' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <h3 style={{ margin: 0 }}>Ad Campaign History</h3>
-            <button className="btn btn-secondary" onClick={fetchHistory}><RefreshCw size={14} /> Refresh</button>
-          </div>
-          
           <div className="glass-panel" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
               <thead>
@@ -1101,19 +1179,6 @@ const AdCampaigns = () => {
         </div>
       ) : !isWizardOpen ? (
         <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', animation: 'fadeIn 0.3s ease' }}>
-            <div>
-              <h2 style={{ margin: 0 }}>Boost Published Posts</h2>
-              <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>Turn your successful content into paid Meta Ads.</p>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button className="btn btn-secondary" onClick={handleCreateFromScratch} style={{ background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)' }}>
-                <Rocket size={14} /> Create from Scratch
-              </button>
-              <button className="btn btn-secondary" onClick={fetchPosts}><RefreshCw size={14} /> Refresh</button>
-            </div>
-          </div>
-
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem', animation: 'fadeIn 0.3s ease' }}>
             {isFetchingPosts ? (
               [1,2,3].map(i => <div key={i} className="glass-panel" style={{ height: '150px' }}><Skeleton type="text" width="100%" height="100%" /></div>)

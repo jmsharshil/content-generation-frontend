@@ -255,10 +255,12 @@ const PostGroupedHistory = ({ logs, logRenderer, icon, emptyMessage }) => {
 };
 
 const AUTOREPLY_CACHE_KEY = 'jms_autoreply_settings';
+const AUTOREPLY_LOGS_KEY = 'jms_autoreply_logs';
+const AUTODM_LOGS_KEY = 'jms_autodm_logs';
 
-const getCachedAutoReply = () => {
+const readCache = (key) => {
   try {
-    const raw = sessionStorage.getItem(AUTOREPLY_CACHE_KEY);
+    const raw = sessionStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -268,7 +270,9 @@ const getCachedAutoReply = () => {
 const AutoReply = ({ section = 'settings' }) => {
   const { showLoader, hideLoader } = useLoader();
   const { showToast } = useToast();
-  const cached = useMemo(() => getCachedAutoReply(), []);
+  const cached = useMemo(() => readCache(AUTOREPLY_CACHE_KEY), []);
+  const cachedReplyLogs = useMemo(() => readCache(AUTOREPLY_LOGS_KEY), []);
+  const cachedDmLogs = useMemo(() => readCache(AUTODM_LOGS_KEY), []);
 
   // Facebook: Auto-reply to comments
   const [fbReplyText, setFbReplyText] = useState(() => cached?.fb_reply_text || '');
@@ -288,11 +292,11 @@ const AutoReply = ({ section = 'settings' }) => {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // Logs
-  const [autoReplyLogs, setAutoReplyLogs] = useState([]);
-  const [autoDmLogs, setAutoDmLogs] = useState([]);
-  const [isLoadingLogs, setIsLoadingLogs] = useState(true);
-  const [isLoadingDmLogs, setIsLoadingDmLogs] = useState(true);
+  // Logs (hydrated from sessionStorage for instant switch)
+  const [autoReplyLogs, setAutoReplyLogs] = useState(() => cachedReplyLogs || []);
+  const [autoDmLogs, setAutoDmLogs] = useState(() => cachedDmLogs || []);
+  const [isLoadingLogs, setIsLoadingLogs] = useState(() => !cachedReplyLogs);
+  const [isLoadingDmLogs, setIsLoadingDmLogs] = useState(() => !cachedDmLogs);
 
   // Active section from route
   const activeTab = ['settings', 'comment-history', 'dm-history'].includes(section) ? section : 'settings';
@@ -333,28 +337,32 @@ const AutoReply = ({ section = 'settings' }) => {
     };
 
     const fetchAutoReplyLogs = async () => {
-      setIsLoadingLogs(true);
+      if (!cachedReplyLogs) setIsLoadingLogs(true);
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auto-reply-logs/`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
         });
         if (res.ok) {
           const data = await res.json();
-          setAutoReplyLogs(Array.isArray(data) ? data : (data?.results || []));
+          const list = Array.isArray(data) ? data : (data?.results || []);
+          setAutoReplyLogs(list);
+          try { sessionStorage.setItem(AUTOREPLY_LOGS_KEY, JSON.stringify(list)); } catch {}
         }
       } catch (error) { console.error("Error fetching logs:", error); }
       finally { setIsLoadingLogs(false); }
     };
 
     const fetchDmLogs = async () => {
-      setIsLoadingDmLogs(true);
+      if (!cachedDmLogs) setIsLoadingDmLogs(true);
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auto-dm-logs/`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
         });
         if (res.ok) {
           const data = await res.json();
-          setAutoDmLogs(Array.isArray(data) ? data : (data?.results || []));
+          const list = Array.isArray(data) ? data : (data?.results || []);
+          setAutoDmLogs(list);
+          try { sessionStorage.setItem(AUTODM_LOGS_KEY, JSON.stringify(list)); } catch {}
         }
       } catch (error) { console.error("Error fetching DM logs:", error); }
       finally { setIsLoadingDmLogs(false); }

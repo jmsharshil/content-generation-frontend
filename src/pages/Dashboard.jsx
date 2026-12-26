@@ -85,7 +85,7 @@ const Dashboard = () => {
     loadDashboardData();
   }, []);
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = async (manual = false) => {
     setIsRefreshing(true);
 
     try {
@@ -105,6 +105,7 @@ const Dashboard = () => {
       } catch {
         // Ignore storage quota errors
       }
+      if (manual) showToast('Dashboard refreshed', 'success');
     } catch (err) {
       console.error('Error fetching dashboard', err);
     } finally {

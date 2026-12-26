@@ -12,7 +12,7 @@ const ToggleSwitch = ({ checked, onChange }) => (
       borderRadius: '22px', position: 'relative', transition: 'all 0.3s'
     }}>
       <div style={{
-        width: '18px', height: '18px', background: 'white', borderRadius: '50%',
+        width: '18px', height: '18px', background: checked ? 'var(--color-btn-primary-text)' : '#ffffff', borderRadius: '50%',
         position: 'absolute', top: '2px', left: checked ? '24px' : '2px', transition: 'all 0.3s',
         boxShadow: '0 1px 3px rgba(0,0,0,0.3)'
       }} />
@@ -39,7 +39,7 @@ const TabButton = ({ id, activeTab, setActiveTab, icon, label, count }) => (
     {count > 0 && (
       <span style={{
         background: activeTab === id ? 'var(--color-primary)' : 'var(--color-border)',
-        color: '#ffffff', fontSize: '0.7rem', padding: '0.1rem 0.4rem',
+        color: activeTab === id ? 'var(--color-btn-primary-text)' : 'var(--color-text)', fontSize: '0.7rem', padding: '0.1rem 0.4rem',
         borderRadius: '10px', fontWeight: 600, minWidth: '20px', textAlign: 'center'
       }}>{count}</span>
     )}
@@ -221,14 +221,14 @@ const PostGroupedHistory = ({ logs, logRenderer, icon, emptyMessage }) => {
                 </div>
 
                 <div style={{ padding: '0.5rem', textAlign: 'center', width: '100%' }}>
-                  <p style={{ margin: 0, fontSize: '0.65rem', color: activePostId === pid ? '#fff' : 'var(--color-text)', fontWeight: 600, wordBreak: 'break-all', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  <p style={{ margin: 0, fontSize: '0.65rem', color: activePostId === pid ? 'var(--color-btn-primary-text)' : 'var(--color-text)', fontWeight: 600, wordBreak: 'break-all', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {pid === 'Unknown Post' ? 'Unknown Post' : pid}
                   </p>
-                  <span style={{ fontSize: '0.65rem', color: activePostId === pid ? 'var(--color-primary)' : 'var(--color-text-muted)', marginTop: '0.2rem', display: 'block' }}>
+                  <span style={{ fontSize: '0.65rem', color: activePostId === pid ? 'var(--color-btn-primary-text)' : 'var(--color-text-muted)', opacity: activePostId === pid ? 0.85 : 1, marginTop: '0.2rem', display: 'block' }}>
                     {logsByPost[pid].length} Logs
                   </span>
                   {details?.link && (
-                    <span style={{ fontSize: '0.55rem', color: activePostId === pid ? '#fff' : 'var(--color-primary)', marginTop: '0.2rem', display: 'block', textDecoration: 'underline' }}>
+                    <span style={{ fontSize: '0.55rem', color: activePostId === pid ? 'var(--color-btn-primary-text)' : 'var(--color-primary)', marginTop: '0.2rem', display: 'block', textDecoration: 'underline' }}>
                       Click again to view
                     </span>
                   )}

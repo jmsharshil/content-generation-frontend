@@ -164,8 +164,8 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
     }
   };
 
-  const fetchPosts = async () => {
-    if (posts.length === 0) setIsFetchingPosts(true);
+  const fetchPosts = async (manual = false) => {
+    if (posts.length === 0 || manual) setIsFetchingPosts(true);
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/posts/?status=PUBLISHED`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
@@ -175,6 +175,7 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
         const list = data.results || data;
         setPosts(list);
         try { sessionStorage.setItem('jms_ads_posts', JSON.stringify(list)); } catch {}
+        if (manual) showToast('Published posts refreshed', 'success');
       }
     } catch (error) {
       console.error('Failed to fetch posts', error);
@@ -183,11 +184,13 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
     }
   };
 
-  const fetchHistory = async () => {
+  const fetchHistory = async (manual = false) => {
     const needsLoader = !readAdsCache('jms_ads_history');
     if (needsLoader) {
       setIsFetchingHistory(true);
       showLoader('Loading Campaign History...');
+    } else if (manual) {
+      setIsFetchingHistory(true);
     }
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ads/history/`, {
@@ -198,6 +201,7 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
         const list = data.results || data;
         setHistory(list);
         try { sessionStorage.setItem('jms_ads_history', JSON.stringify(list)); } catch {}
+        if (manual) showToast('Campaign history refreshed', 'success');
       }
     } catch (error) {
       console.error('Failed to fetch history', error);
@@ -713,19 +717,23 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
               </button>
               <button
                 className="btn btn-secondary"
-                onClick={fetchPosts}
+                onClick={() => fetchPosts(true)}
+                disabled={isFetchingPosts}
                 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.85rem', borderRadius: '9px' }}
               >
-                <RefreshCw size={14} /> Refresh
+                <RefreshCw size={14} className={isFetchingPosts ? 'animate-spin' : ''} />
+                {isFetchingPosts ? 'Refreshing...' : 'Refresh'}
               </button>
             </>
           ) : activeTab === 'HISTORY' ? (
             <button
               className="btn btn-secondary"
-              onClick={fetchHistory}
+              onClick={() => fetchHistory(true)}
+              disabled={isFetchingHistory}
               style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.85rem', borderRadius: '9px' }}
             >
-              <RefreshCw size={14} /> Refresh
+              <RefreshCw size={14} className={isFetchingHistory ? 'animate-spin' : ''} />
+              {isFetchingHistory ? 'Refreshing...' : 'Refresh'}
             </button>
           ) : activeTab === 'PERFORMANCE' ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>

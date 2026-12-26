@@ -8,7 +8,10 @@ const GlobalLoader = ({ text, progress, subText }) => {
   return (
     <div style={{
       position: 'fixed',
-      inset: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 'var(--sidebar-current-width, 0px)',
       background: 'var(--color-glass)',
       backdropFilter: 'blur(18px)',
       WebkitBackdropFilter: 'blur(18px)',
@@ -20,6 +23,7 @@ const GlobalLoader = ({ text, progress, subText }) => {
       padding: '1.5rem',
       textAlign: 'center',
       animation: 'fadeIn 0.25s ease-out',
+      transition: 'left 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
     }}>
       <style>{`
         @keyframes morphBlobA {

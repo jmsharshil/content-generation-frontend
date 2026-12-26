@@ -42,7 +42,7 @@ const History = () => {
     }
   }, [location.state]);
 
-  const fetchPosts = async () => {
+  const fetchPosts = async (manual = false) => {
     setIsFetchingPosts(true);
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/posts/`, {
@@ -53,6 +53,7 @@ const History = () => {
         const data = await response.json();
         const postsData = data.results || data; // Handle pagination or flat array
         setPosts(postsData.map(post => ({ ...post, selected: false })));
+        if (manual) showToast('Posts refreshed', 'success');
       }
     } catch (error) {
       console.error('Failed to fetch posts', error);
@@ -270,12 +271,12 @@ const History = () => {
 
             <button
               className="btn btn-secondary"
-              onClick={fetchPosts}
+              onClick={() => fetchPosts(true)}
               disabled={isFetchingPosts}
               style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.42rem 0.8rem', borderRadius: '9px', height: '34px' }}
             >
               <RefreshCw size={14} className={isFetchingPosts ? 'animate-spin' : ''} />
-              Refresh
+              {isFetchingPosts ? 'Refreshing...' : 'Refresh'}
             </button>
           </div>
         }

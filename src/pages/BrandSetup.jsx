@@ -184,8 +184,17 @@ const BrandSetup = () => {
   };
 
   useEffect(() => {
-    fetchProfile();
-    fetchAssets();
+    const loadBrandData = async () => {
+      const isCached = sessionStorage.getItem('bs_loaded') === 'true';
+      if (!isCached) showLoader('Loading Brand Profile...');
+      try {
+        await Promise.allSettled([fetchProfile(), fetchAssets()]);
+        sessionStorage.setItem('bs_loaded', 'true');
+      } finally {
+        if (!isCached) hideLoader();
+      }
+    };
+    loadBrandData();
   }, []);
 
   const fetchAssets = async () => {
@@ -219,7 +228,8 @@ const BrandSetup = () => {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
       });
       if (response.ok) {
-        const data = await response.json();
+        const raw = await response.json();
+        const data = Array.isArray(raw) ? (raw[0] || {}) : (raw?.results?.[0] || raw?.data || raw || {});
         const hasLocalEdits = sessionStorage.getItem('bs_has_edits') === 'true';
         const pick = (key, apiVal, fallback = '') => {
           const local = sessionStorage.getItem(key);

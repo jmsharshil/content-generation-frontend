@@ -23,7 +23,7 @@ html {
   --color-bg: var(--ocean-deep);
   --color-bg-secondary: var(--ocean-indigo);
   --color-text: #f7f7fc;
-  --color-text-muted: #9aa5c4;
+  --color-text-muted: #b4bedb;
   --color-primary: #f7f7fc;
   --color-primary-glow: rgba(247, 247, 252, 0.22);
   --color-secondary: #d4daf0;
@@ -106,20 +106,6 @@ select,
 textarea {
   font-family: inherit;
   font-size: inherit;
-}
-
-/* Subtle background glow */
-body::before {
-  content: '';
-  position: fixed;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle at 50% 50%, rgba(247, 247, 252, 0.5) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(251, 248, 252, 0.45) 0%, transparent 40%);
-  z-index: -1;
-  pointer-events: none;
 }
 
 h1,
@@ -275,6 +261,11 @@ option {
 
 .animate-fade-in {
   animation: fadeIn var(--transition-normal) forwards;
+}
+
+.animate-spin,
+.spin {
+  animation: spinOrbit 0.9s linear infinite;
 }
 
 @keyframes spinOrbit {

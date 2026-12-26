@@ -74,6 +74,13 @@ const SidebarLayout = ({ children, title, subtitle, headerActions }) => {
   const sidebarWidth = isCollapsed ? '72px' : '245px';
 
   React.useEffect(() => {
+    document.documentElement.style.setProperty('--sidebar-current-width', sidebarWidth);
+    return () => {
+      document.documentElement.style.setProperty('--sidebar-current-width', '0px');
+    };
+  }, [sidebarWidth]);
+
+  React.useEffect(() => {
     // Only verify auth/me and meta/status once per session so page switches don't fire 2 extra API calls every time
     if (sessionStorage.getItem('jms_sidebar_verified') === 'true') {
       return;
@@ -706,6 +713,9 @@ const SidebarLayout = ({ children, title, subtitle, headerActions }) => {
           background: rgba(239, 68, 68, 0.1) !important;
         }
         @media (max-width: 768px) {
+          :root {
+            --sidebar-current-width: 0px !important;
+          }
           .desktop-only {
             display: none !important;
           }

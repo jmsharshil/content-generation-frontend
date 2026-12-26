@@ -27,7 +27,7 @@ const Stepper = ({ currentStep, steps }) => {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: '0.8rem', fontWeight: 600,
               background: isCompleted ? 'var(--color-success)' : isActive ? 'var(--color-primary)' : 'var(--color-bg-tertiary)',
-              color: isActive || isCompleted ? '#fff' : 'var(--color-text-muted)',
+              color: isActive ? 'var(--color-btn-primary-text)' : isCompleted ? '#fff' : 'var(--color-text-muted)',
               border: `2px solid ${isActive || isCompleted ? 'transparent' : 'var(--color-border)'}`,
               boxShadow: isActive ? '0 0 15px rgba(59,130,246,0.5)' : 'none',
               transition: 'all 0.3s ease'

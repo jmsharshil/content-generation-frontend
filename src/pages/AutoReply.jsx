@@ -303,6 +303,7 @@ const AutoReply = ({ section = 'settings' }) => {
 
   useEffect(() => {
     const fetchSettings = async () => {
+      if (!cached) showLoader('Loading Auto-Reply Rules...');
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/meta/auto-reply-settings/`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
@@ -334,10 +335,14 @@ const AutoReply = ({ section = 'settings' }) => {
           }
         }
       } catch (error) { console.error(error); }
+      finally { if (!cached) hideLoader(); }
     };
 
     const fetchAutoReplyLogs = async () => {
-      if (!cachedReplyLogs) setIsLoadingLogs(true);
+      if (!cachedReplyLogs) {
+        setIsLoadingLogs(true);
+        showLoader('Loading Reply History...');
+      }
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auto-reply-logs/`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
@@ -349,11 +354,17 @@ const AutoReply = ({ section = 'settings' }) => {
           try { sessionStorage.setItem(AUTOREPLY_LOGS_KEY, JSON.stringify(list)); } catch {}
         }
       } catch (error) { console.error("Error fetching logs:", error); }
-      finally { setIsLoadingLogs(false); }
+      finally {
+        setIsLoadingLogs(false);
+        if (!cachedReplyLogs) hideLoader();
+      }
     };
 
     const fetchDmLogs = async () => {
-      if (!cachedDmLogs) setIsLoadingDmLogs(true);
+      if (!cachedDmLogs) {
+        setIsLoadingDmLogs(true);
+        showLoader('Loading DM History...');
+      }
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auto-dm-logs/`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
@@ -365,7 +376,10 @@ const AutoReply = ({ section = 'settings' }) => {
           try { sessionStorage.setItem(AUTODM_LOGS_KEY, JSON.stringify(list)); } catch {}
         }
       } catch (error) { console.error("Error fetching DM logs:", error); }
-      finally { setIsLoadingDmLogs(false); }
+      finally {
+        setIsLoadingDmLogs(false);
+        if (!cachedDmLogs) hideLoader();
+      }
     };
 
     if (activeTab === 'settings') fetchSettings();

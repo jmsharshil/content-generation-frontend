@@ -74,6 +74,11 @@ const SidebarLayout = ({ children, title, subtitle, headerActions }) => {
   const sidebarWidth = isCollapsed ? '72px' : '245px';
 
   React.useEffect(() => {
+    // Only verify auth/me and meta/status once per session so page switches don't fire 2 extra API calls every time
+    if (sessionStorage.getItem('jms_sidebar_verified') === 'true') {
+      return;
+    }
+
     const fetchMe = async () => {
       try {
         const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/me/`, {
@@ -101,6 +106,8 @@ const SidebarLayout = ({ children, title, subtitle, headerActions }) => {
           if (!data.is_connected) {
             showToast('No meta account added, please add one first.', 'info');
             navigate('/meta-connect');
+          } else {
+            sessionStorage.setItem('jms_sidebar_verified', 'true');
           }
         }
       } catch (err) {

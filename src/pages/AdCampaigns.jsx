@@ -24,11 +24,23 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
     navigate(routeMap[tab] || '/ad-campaigns/create');
   };
   
-  const [posts, setPosts] = useState([]);
-  const [isFetchingPosts, setIsFetchingPosts] = useState(true);
+  const readAdsCache = (key) => {
+    try {
+      const raw = sessionStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const cachedPosts = readAdsCache('jms_ads_posts');
+  const cachedHistory = readAdsCache('jms_ads_history');
+
+  const [posts, setPosts] = useState(() => cachedPosts || []);
+  const [isFetchingPosts, setIsFetchingPosts] = useState(() => !cachedPosts);
   
-  const [history, setHistory] = useState([]);
-  const [isFetchingHistory, setIsFetchingHistory] = useState(false);
+  const [history, setHistory] = useState(() => cachedHistory || []);
+  const [isFetchingHistory, setIsFetchingHistory] = useState(() => !cachedHistory);
   
   const [brandWebsite, setBrandWebsite] = useState('https://jmstech.co/');
 
@@ -153,14 +165,16 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
   };
 
   const fetchPosts = async () => {
-    setIsFetchingPosts(true);
+    if (posts.length === 0) setIsFetchingPosts(true);
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/posts/?status=PUBLISHED`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
       });
       if (response.ok) {
         const data = await response.json();
-        setPosts(data.results || data);
+        const list = data.results || data;
+        setPosts(list);
+        try { sessionStorage.setItem('jms_ads_posts', JSON.stringify(list)); } catch {}
       }
     } catch (error) {
       console.error('Failed to fetch posts', error);
@@ -170,19 +184,26 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
   };
 
   const fetchHistory = async () => {
-    setIsFetchingHistory(true);
+    const needsLoader = !readAdsCache('jms_ads_history');
+    if (needsLoader) {
+      setIsFetchingHistory(true);
+      showLoader('Loading Campaign History...');
+    }
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ads/history/`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
       });
       if (response.ok) {
         const data = await response.json();
-        setHistory(data.results || data);
+        const list = data.results || data;
+        setHistory(list);
+        try { sessionStorage.setItem('jms_ads_history', JSON.stringify(list)); } catch {}
       }
     } catch (error) {
       console.error('Failed to fetch history', error);
     } finally {
       setIsFetchingHistory(false);
+      if (needsLoader) hideLoader();
     }
   };
 
@@ -314,12 +335,10 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
   };
 
   useEffect(() => {
-    fetchPosts();
-    fetchBrandProfile();
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'HISTORY') {
+    if (activeTab === 'CREATE') {
+      fetchPosts();
+      fetchBrandProfile();
+    } else if (activeTab === 'HISTORY' || activeTab === 'PERFORMANCE') {
       fetchHistory();
     }
   }, [activeTab]);

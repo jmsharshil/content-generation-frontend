@@ -19,9 +19,20 @@ const History = () => {
 
 
 
+  const readPostsCache = () => {
+    try {
+      const raw = sessionStorage.getItem('jms_history_posts');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const cachedPosts = readPostsCache();
+
   // Posts State
-  const [posts, setPosts] = useState([]);
-  const [isFetchingPosts, setIsFetchingPosts] = useState(true);
+  const [posts, setPosts] = useState(() => cachedPosts ? cachedPosts.map(post => ({ ...post, selected: false })) : []);
+  const [isFetchingPosts, setIsFetchingPosts] = useState(() => !cachedPosts);
   const [viewingPost, setViewingPost] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editContent, setEditContent] = useState('');
@@ -43,7 +54,7 @@ const History = () => {
   }, [location.state]);
 
   const fetchPosts = async (manual = false) => {
-    setIsFetchingPosts(true);
+    if (!readPostsCache() || manual) setIsFetchingPosts(true);
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/posts/`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
@@ -53,6 +64,7 @@ const History = () => {
         const data = await response.json();
         const postsData = data.results || data; // Handle pagination or flat array
         setPosts(postsData.map(post => ({ ...post, selected: false })));
+        try { sessionStorage.setItem('jms_history_posts', JSON.stringify(postsData)); } catch {}
         if (manual) showToast('Posts refreshed', 'success');
       }
     } catch (error) {

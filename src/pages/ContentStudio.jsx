@@ -89,6 +89,7 @@ const ContentStudio = () => {
     return saved ? JSON.parse(saved) : [];
   });
   const [selectedOptionIdx, setSelectedOptionIdx] = useState(null);
+  const [expandedCaptions, setExpandedCaptions] = useState({});
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
   const [previewImageUrl, setPreviewImageUrl] = useState(null);
@@ -567,123 +568,305 @@ const ContentStudio = () => {
       title="Content Studio"
       subtitle="Generate AI-powered social posts, manage visuals, and schedule your content calendar."
     >
-      <div className="studio-container animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+      <div className="studio-container animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         
-        {/* Universal Header Area */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        {/* Clean Balanced Toolbar */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          padding: '0.75rem 1rem',
+          borderRadius: '14px',
+          background: 'var(--color-bg-secondary)',
+          border: '1px solid var(--color-border)',
+        }}>
+          {/* Left: Filter Pills & Count */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {generatedOptions.length > 0 ? (
+              <>
+                <div style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  padding: '0.25rem',
+                  borderRadius: '10px',
+                  background: 'var(--color-bg-tertiary)',
+                  border: '1px solid var(--color-border)',
+                }}>
+                  {[
+                    { id: 'all', label: 'All', icon: <List size={13} /> },
+                    { id: 'image', label: 'Images', icon: <ImageIcon size={13} /> },
+                    { id: 'video', label: 'Videos', icon: <VideoIcon size={13} /> },
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        padding: '0.36rem 0.72rem',
+                        borderRadius: '7px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.78rem',
+                        fontWeight: activeTab === tab.id ? 600 : 500,
+                        background: activeTab === tab.id ? 'var(--color-primary)' : 'transparent',
+                        color: activeTab === tab.id ? 'var(--color-btn-primary-text)' : 'var(--color-text-muted)',
+                        transition: 'all 0.18s ease',
+                      }}
+                    >
+                      {tab.icon} {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <span style={{
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                  color: 'var(--color-text-muted)',
+                  padding: '0.28rem 0.65rem',
+                  borderRadius: '999px',
+                  background: 'var(--color-bg-tertiary)',
+                  border: '1px solid var(--color-border)',
+                }}>
+                  {generatedOptions.length} Options
+                </span>
+              </>
+            ) : (
+              <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>
+                {topic ? `Topic: ${topic}` : 'Select a topic in Brand Setup to get started'}
+              </span>
+            )}
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-            <div style={{ display: 'flex', gap: '0.5rem', paddingRight: '1rem', borderRight: '1px solid var(--color-glass-border)' }}>
-              <button className="btn btn-secondary" onClick={() => setShowCalendarModal(true)} style={{ padding: '0.4rem 0.8rem', display: 'flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.8rem' }}>
-                <CalendarIcon size={14} /> Calendar
-              </button>
-            </div>
+          {/* Right: Actions */}
+          <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setShowCalendarModal(true)}
+              style={{ padding: '0.45rem 0.85rem', display: 'flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.8rem', borderRadius: '9px' }}
+            >
+              <CalendarIcon size={14} /> Calendar
+            </button>
             {generatedOptions.length > 0 && (
-              <div style={{ display: 'flex', gap: '0.5rem', paddingRight: '1rem', borderRight: '1px solid var(--color-glass-border)' }}>
-                <button className={`btn ${activeTab === 'all' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setActiveTab('all')} style={{ padding: '0.4rem 0.8rem', display: 'flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.8rem' }}><List size={14} /> All</button>
-                <button className={`btn ${activeTab === 'image' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setActiveTab('image')} style={{ padding: '0.4rem 0.8rem', display: 'flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.8rem' }}><ImageIcon size={14} /> Images</button>
-                <button className={`btn ${activeTab === 'video' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setActiveTab('video')} style={{ padding: '0.4rem 0.8rem', display: 'flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.8rem' }}><VideoIcon size={14} /> Videos</button>
-                  <button className="btn btn-secondary" onClick={() => { setGeneratedOptions([]); sessionStorage.removeItem('cs_generatedOptions'); setMediaUrls([]); }} style={{ padding: '0.4rem 0.8rem', display: 'flex', gap: '0.4rem', alignItems: 'center', fontSize: '0.8rem', color: '#ef4444' }}><X size={14} /> Clear</button>
-              </div>
+              <button
+                className="btn btn-secondary"
+                onClick={() => { setGeneratedOptions([]); sessionStorage.removeItem('cs_generatedOptions'); setMediaUrls([]); setExpandedCaptions({}); }}
+                style={{ padding: '0.45rem 0.85rem', display: 'flex', gap: '0.35rem', alignItems: 'center', fontSize: '0.8rem', color: '#ef4444', borderRadius: '9px' }}
+              >
+                <X size={14} /> Clear
+              </button>
             )}
-            <button className="btn btn-primary" onClick={handleGenerate} style={{ padding: '0.6rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, boxShadow: '0 4px 12px rgba(59,130,246,0.3)' }}>
-              <Sparkles size={18} /> Generate 5 Options
+            <button
+              className="btn btn-primary"
+              onClick={handleGenerate}
+              style={{ padding: '0.5rem 1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, fontSize: '0.82rem', borderRadius: '9px' }}
+            >
+              <Sparkles size={15} /> Generate 5 Options
             </button>
           </div>
         </div>
 
-        {/* Right: Options or Calendar */}
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+        {/* Options Grid or Empty State */}
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           
           {generatedOptions.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem', width: '100%' }}>
-              
-              {/* Options List (Horizontal Scroll) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%', overflow: 'hidden' }}>
-                <style>{`
-                  .hide-scrollbar::-webkit-scrollbar { display: none !important; }
-                  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none !important; }
-                `}</style>
-                <div className="hide-scrollbar" style={{ 
-                  display: 'flex', 
-                  gap: '1.5rem', 
-                  overflowX: 'auto', 
-                  paddingBottom: '1rem',
-                  paddingTop: '0.5rem',
-                  WebkitOverflowScrolling: 'touch'
-                }}>
-                  {generatedOptions.map((opt, idx) => {
-                    const mediaUrl = mediaUrls[idx] || '';
-                    const isVideo = mediaUrl.match(/\.(mp4|webm|ogg)$/i);
-                    const isImage = mediaUrl && !isVideo;
-                    
-                    if (activeTab === 'image' && !isImage) return null;
-                    if (activeTab === 'video' && !isVideo) return null;
-
+            <div style={{ width: '100%' }}>
+              <style>{`
+                .hide-scrollbar::-webkit-scrollbar { display: none !important; }
+                .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none !important; }
+                .cs-options-grid {
+                  display: grid;
+                  grid-template-columns: repeat(5, minmax(0, 1fr));
+                  gap: 0.9rem;
+                  align-items: stretch;
+                }
+                @media (max-width: 1200px) {
+                  .cs-options-grid {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                  }
+                }
+                @media (max-width: 768px) {
+                  .cs-options-grid {
+                    grid-template-columns: repeat(1, minmax(0, 1fr));
+                  }
+                }
+                .cs-option-card {
+                  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+                }
+                .cs-option-card:hover {
+                  transform: translateY(-3px);
+                  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+                  border-color: var(--color-primary) !important;
+                }
+              `}</style>
+              <div className="cs-options-grid">
+                {generatedOptions.map((opt, idx) => {
+                  const mediaUrl = mediaUrls[idx] || '';
+                  const isVideo = Boolean(mediaUrl.match(/\.(mp4|webm|ogg)$/i));
+                  const isImage = Boolean(mediaUrl && !isVideo);
                   
-  const formatContentLineByLine = (text) => {
-    if (!text) return '';
-    // If it already has multiple paragraphs, assume it's formatted
-    if (text.split('\n\n').length > 2) return text;
-    
-    let formatted = text
-      // Newline after punctuation followed by a space and a capital letter
-      .replace(/([.?!])\s+(?=[A-Z])/g, "$1\n\n")
-      // Newline after punctuation followed by a space and an emoji
-      .replace(/([.?!])\s+(?=[\uD83C-\uDBFF\u2700-\u27BF])/g, "$1\n\n")
-      // Newline after emoji followed by a space and a capital letter
-      .replace(/([\uD83C-\uDBFF\u2700-\u27BF]+)\s+(?=[A-Z])/g, "$1\n\n")
-      // Newline before hashtags
-      .replace(/\s+(?=#)/g, "\n\n")
-      // Collapse multiple newlines
-      .replace(/\n{3,}/g, "\n\n");
-      
-    return formatted;
-  };
+                  if (activeTab === 'image' && !isImage) return null;
+                  if (activeTab === 'video' && !isVideo) return null;
 
-  return (
+                  const isSelected = selectedOptionIdx === idx;
+                  const formattedCaption = formatContentLineByLine(opt);
+                  const isLongCaption = formattedCaption.length > 160 || formattedCaption.split('\n').length > 5;
+                  const isExpanded = Boolean(expandedCaptions[idx]);
+                  const resolvedMediaUrl = mediaUrl
+                    ? (mediaUrl.startsWith('http') ? mediaUrl : `${import.meta.env.VITE_API_URL}${mediaUrl}`)
+                    : '';
 
-                    <div key={idx} className="glass-panel hover-card animate-slide-up" style={{ 
-                      minWidth: '180px',
-                      flex: '1 1 0',
-                      padding: '1.25rem', 
-                      border: selectedOptionIdx === idx ? '2px solid var(--color-primary)' : '1px solid var(--color-glass-border)',
-                      boxShadow: selectedOptionIdx === idx ? '0 0 20px rgba(59, 130, 246, 0.15)' : 'none',
-                      cursor: 'pointer',
-                      transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                      transform: selectedOptionIdx === idx ? 'scale(1.02) translateY(-4px)' : 'scale(1)',
-                      animationDelay: `${idx * 100}ms`,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '1rem',
-                      height: 'auto'
-                    }} onClick={() => {
-                      setSelectedOptionIdx(idx);
-                      setIsEditingContent(false);
-                    }}>
-                      
-                      {mediaUrls[idx] && (
-                        <div style={{ width: '100%', aspectRatio: '1 / 1', flexShrink: 0, borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--color-glass-border)', background: 'var(--color-bg-tertiary)' }}>
-                          {mediaUrls[idx].match(/\.(mp4|webm|ogg)$/i) ? (
-                            <video src={mediaUrls[idx].startsWith('http') ? mediaUrls[idx] : `${import.meta.env.VITE_API_URL}${mediaUrls[idx]}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} muted loop autoPlay playsInline />
-                          ) : (
-                            <img src={mediaUrls[idx].startsWith('http') ? mediaUrls[idx] : `${import.meta.env.VITE_API_URL}${mediaUrls[idx]}`} alt="Generated" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                          )}
-                        </div>
-                      )}
-                      
-                      <div className="hide-scrollbar" style={{ flex: 1, whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'anywhere', fontSize: '0.9rem', lineHeight: '1.6', color: 'var(--color-text)', overflowY: 'auto', overflowX: 'hidden', paddingRight: '0.5rem' }}>
-                        {formatContentLineByLine(opt)}
+                  return (
+                    <div
+                      key={idx}
+                      className="cs-option-card animate-slide-up"
+                      style={{
+                        borderRadius: '16px',
+                        background: 'var(--color-bg-secondary)',
+                        border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                        boxShadow: isSelected ? '0 0 0 3px rgba(59, 130, 246, 0.14)' : '0 2px 10px rgba(15, 23, 42, 0.03)',
+                        cursor: 'pointer',
+                        animationDelay: `${idx * 60}ms`,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflow: 'hidden',
+                      }}
+                      onClick={() => {
+                        setSelectedOptionIdx(idx);
+                        setIsEditingContent(false);
+                      }}
+                    >
+                      {/* Card Header */}
+                      <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '0.75rem 1rem',
+                        borderBottom: '1px solid var(--color-border)',
+                      }}>
+                        <span style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          color: 'var(--color-primary)',
+                          background: 'var(--color-bg-tertiary)',
+                          border: '1px solid var(--color-border)',
+                          padding: '0.2rem 0.6rem',
+                          borderRadius: '999px',
+                        }}>
+                          Option {idx + 1}
+                        </span>
+                        {mediaUrl && (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            fontSize: '0.72rem',
+                            fontWeight: 500,
+                            color: 'var(--color-text-muted)',
+                          }}>
+                            {isVideo ? <VideoIcon size={12} /> : <ImageIcon size={12} />}
+                            {isVideo ? 'Video' : 'Image'}
+                          </span>
+                        )}
                       </div>
 
-                    </div>
-                  )})}
-                </div>
-              </div>
+                      {/* Media Preview */}
+                      {resolvedMediaUrl && (
+                        <div style={{
+                          padding: '0.85rem 1rem 0',
+                        }}>
+                          <div style={{
+                            width: '100%',
+                            aspectRatio: '1 / 1',
+                            borderRadius: '12px',
+                            overflow: 'hidden',
+                            border: '1px solid var(--color-border)',
+                            background: 'var(--color-bg-tertiary)',
+                          }}>
+                            {isVideo ? (
+                              <video src={resolvedMediaUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted loop autoPlay playsInline />
+                            ) : (
+                              <img src={resolvedMediaUrl} alt={`Generated option ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            )}
+                          </div>
+                        </div>
+                      )}
 
-              {/* Bottom Sticky Panel has been replaced with a Modal below */}
+                      {/* Caption Body */}
+                      <div style={{ flex: 1, padding: '0.85rem 0.9rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        <div
+                          style={{
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word',
+                            overflowWrap: 'anywhere',
+                            fontSize: '0.82rem',
+                            lineHeight: '1.55',
+                            color: 'var(--color-text)',
+                            ...(isLongCaption && !isExpanded
+                              ? {
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 5,
+                                  WebkitBoxOrient: 'vertical',
+                                  overflow: 'hidden',
+                                }
+                              : {}),
+                          }}
+                        >
+                          {formattedCaption}
+                        </div>
+                        {isLongCaption && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedCaptions(prev => ({ ...prev, [idx]: !prev[idx] }));
+                            }}
+                            style={{
+                              alignSelf: 'flex-start',
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              cursor: 'pointer',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              color: 'var(--color-primary)',
+                            }}
+                          >
+                            {isExpanded ? 'Show less' : 'Read more'}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Card Footer CTA */}
+                      <div style={{
+                        padding: '0.7rem 1rem',
+                        borderTop: '1px solid var(--color-border)',
+                        background: 'var(--color-bg-tertiary)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>
+                          Edit, schedule or publish
+                        </span>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          color: 'var(--color-primary)',
+                        }}>
+                          <Send size={13} /> Select
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="glass-panel animate-fade-in" style={{ padding: '3.5rem 2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: '1.25rem', minHeight: '420px', maxWidth: '680px', margin: '0 auto', width: '100%' }}>

@@ -35,6 +35,7 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
 
   const cachedPosts = readAdsCache('jms_ads_posts');
   const cachedHistory = readAdsCache('jms_ads_history');
+  const cachedInsights = readAdsCache('jms_ads_insights');
 
   const [posts, setPosts] = useState(() => cachedPosts || []);
   const [isFetchingPosts, setIsFetchingPosts] = useState(() => !cachedPosts);
@@ -48,9 +49,17 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
   const [viewCampaign, setViewCampaign] = useState(null);
   
   // Insights State
-  const [campaignInsights, setCampaignInsights] = useState({});
+  const [campaignInsights, setCampaignInsights] = useState(() => cachedInsights || {});
   const [isSyncingAll, setIsSyncingAll] = useState(false);
   const [dateRange, setDateRange] = useState('Last 7 Days');
+  const hasFetchedBrandRef = React.useRef(false);
+
+  // Ensure global loader is never left stuck if user navigates away from Ad Campaigns
+  useEffect(() => {
+    return () => {
+      hideLoader();
+    };
+  }, []);
 
   const formatContentLineByLine = (text) => {
     if (!text) return '';
@@ -185,11 +194,8 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
   };
 
   const fetchHistory = async (manual = false) => {
-    const needsLoader = !readAdsCache('jms_ads_history');
-    if (needsLoader) {
-      setIsFetchingHistory(true);
-      showLoader('Loading Campaign History...');
-    } else if (manual) {
+    const hasCache = Boolean(readAdsCache('jms_ads_history'));
+    if (!hasCache || manual) {
       setIsFetchingHistory(true);
     }
     try {
@@ -207,15 +213,14 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
       console.error('Failed to fetch history', error);
     } finally {
       setIsFetchingHistory(false);
-      if (needsLoader) hideLoader();
     }
   };
 
-  const [hasAutoSynced, setHasAutoSynced] = useState(false);
+  const [hasAutoSynced, setHasAutoSynced] = useState(() => Boolean(cachedInsights && Object.keys(cachedInsights).length > 0));
   useEffect(() => {
     if (activeTab === 'PERFORMANCE' && !hasAutoSynced && history.length > 0) {
       setHasAutoSynced(true);
-      handleSyncAll();
+      handleSyncAll(false);
     }
   }, [activeTab, history, hasAutoSynced]);
 
@@ -254,29 +259,35 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
     }
   };
 
-  const handleSyncAll = async () => {
+  const handleSyncAll = async (manual = true) => {
     setIsSyncingAll(true);
-    showLoader('Syncing All Campaigns...');
     try {
       const validCampaigns = history.filter(h => h.meta_ad_id);
-      for (const camp of validCampaigns) {
-        try {
+      const updatedInsights = {};
+      await Promise.allSettled(
+        validCampaigns.map(async (camp) => {
           const res = await fetch(`${import.meta.env.VITE_API_URL}/api/ads/${camp.id}/insights/`, {
             headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
           });
           if (res.ok) {
             const data = await res.json();
-            setCampaignInsights(prev => ({...prev, [camp.id]: { ...(data.insights || {}), _status: data.status }}));
+            updatedInsights[camp.id] = { ...(data.insights || {}), _status: data.status };
           }
-        } catch(e) {}
+        })
+      );
+      if (Object.keys(updatedInsights).length > 0) {
+        setCampaignInsights(prev => {
+          const merged = { ...prev, ...updatedInsights };
+          try { sessionStorage.setItem('jms_ads_insights', JSON.stringify(merged)); } catch {}
+          return merged;
+        });
       }
-      showToast('All campaigns synced successfully!', 'success');
+      if (manual) showToast('All campaigns synced successfully!', 'success');
       fetchHistory();
     } catch(err) {
-      showToast('Failed to sync all campaigns', 'error');
+      if (manual) showToast('Failed to sync all campaigns', 'error');
     } finally {
       setIsSyncingAll(false);
-      hideLoader();
     }
   };
 
@@ -341,7 +352,10 @@ const AdCampaigns = ({ section = 'CREATE' }) => {
   useEffect(() => {
     if (activeTab === 'CREATE') {
       fetchPosts();
-      fetchBrandProfile();
+      if (!hasFetchedBrandRef.current) {
+        hasFetchedBrandRef.current = true;
+        fetchBrandProfile();
+      }
     } else if (activeTab === 'HISTORY' || activeTab === 'PERFORMANCE') {
       fetchHistory();
     }

@@ -3,6 +3,7 @@ import SidebarLayout from '../components/SidebarLayout';
 import { useLoader } from '../context/LoaderContext';
 import { useToast } from '../context/ToastContext';
 import { parseApiError } from '../utils/apiError';
+import Skeleton from '../components/Skeleton';
 import { MessageSquareReply, Heart, Send, AlertCircle, CheckCircle2, XCircle, History, Image, AlignLeft } from 'lucide-react';
 
 const ToggleSwitch = ({ checked, onChange }) => (
@@ -291,6 +292,7 @@ const AutoReply = ({ section = 'settings' }) => {
   const [igDmOnLikeActive, setIgDmOnLikeActive] = useState(() => cached?.ig_dm_on_like_active || false);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(() => !cached);
 
   // Logs (hydrated from sessionStorage for instant switch)
   const [autoReplyLogs, setAutoReplyLogs] = useState(() => cachedReplyLogs || []);
@@ -302,8 +304,16 @@ const AutoReply = ({ section = 'settings' }) => {
   const activeTab = ['settings', 'comment-history', 'dm-history'].includes(section) ? section : 'settings';
 
   useEffect(() => {
+    return () => {
+      hideLoader();
+    };
+  }, []);
+
+  useEffect(() => {
     const fetchSettings = async () => {
-      if (!cached) showLoader('Loading Auto-Reply Rules...');
+      if (!readCache(AUTOREPLY_CACHE_KEY)) {
+        setIsLoadingSettings(true);
+      }
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/meta/auto-reply-settings/`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` }
@@ -335,13 +345,14 @@ const AutoReply = ({ section = 'settings' }) => {
           }
         }
       } catch (error) { console.error(error); }
-      finally { if (!cached) hideLoader(); }
+      finally {
+        setIsLoadingSettings(false);
+      }
     };
 
     const fetchAutoReplyLogs = async () => {
-      if (!cachedReplyLogs) {
+      if (!readCache(AUTOREPLY_LOGS_KEY)) {
         setIsLoadingLogs(true);
-        showLoader('Loading Reply History...');
       }
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auto-reply-logs/`, {
@@ -356,14 +367,12 @@ const AutoReply = ({ section = 'settings' }) => {
       } catch (error) { console.error("Error fetching logs:", error); }
       finally {
         setIsLoadingLogs(false);
-        if (!cachedReplyLogs) hideLoader();
       }
     };
 
     const fetchDmLogs = async () => {
-      if (!cachedDmLogs) {
+      if (!readCache(AUTODM_LOGS_KEY)) {
         setIsLoadingDmLogs(true);
-        showLoader('Loading DM History...');
       }
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auto-dm-logs/`, {
@@ -378,7 +387,6 @@ const AutoReply = ({ section = 'settings' }) => {
       } catch (error) { console.error("Error fetching DM logs:", error); }
       finally {
         setIsLoadingDmLogs(false);
-        if (!cachedDmLogs) hideLoader();
       }
     };
 
@@ -464,7 +472,7 @@ const AutoReply = ({ section = 'settings' }) => {
           <button
             className="btn btn-primary"
             onClick={() => saveSettings()}
-            disabled={isSaving}
+            disabled={isSaving || isLoadingSettings}
             style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.48rem 1.05rem', borderRadius: '9px' }}
           >
             {isSaving ? 'Saving...' : 'Save Rules'}
@@ -476,6 +484,32 @@ const AutoReply = ({ section = 'settings' }) => {
 
         {/* ==================== SETTINGS TAB ==================== */}
         {activeTab === 'settings' && (
+          isLoadingSettings ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+              {[0, 1].map((sectionIdx) => (
+                <div key={sectionIdx} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  <Skeleton type="text" width="180px" height="22px" />
+                  <div className="ar-two-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                    {[0, 1].map((cardIdx) => (
+                      <div key={cardIdx} className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flex: 1 }}>
+                            <Skeleton type="rect" width="42px" height="42px" style={{ borderRadius: '12px' }} />
+                            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                              <Skeleton type="text" width="45%" height="16px" />
+                              <Skeleton type="text" width="70%" height="12px" />
+                            </div>
+                          </div>
+                          <Skeleton type="rect" width="44px" height="22px" style={{ borderRadius: '22px' }} />
+                        </div>
+                        <Skeleton type="rect" width="100%" height="84px" style={{ borderRadius: '8px' }} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <>
             {/* Section 1: Auto-Reply to Comments (2-column) */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -573,6 +607,7 @@ const AutoReply = ({ section = 'settings' }) => {
               }
             `}</style>
           </>
+          )
         )}
 
         {/* ==================== COMMENT REPLY HISTORY TAB ==================== */}

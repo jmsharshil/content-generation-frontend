@@ -25,6 +25,7 @@ const Profile = () => {
       adAccountId: localStorage.getItem('meta_ad_account_id')
     };
   });
+  const [isLoadingMeta, setIsLoadingMeta] = useState(() => localStorage.getItem('meta_is_connected') === null);
 
   const [pages, setPages] = useState([]);
   const [isEditingPage, setIsEditingPage] = useState(false);
@@ -46,7 +47,21 @@ const Profile = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        let pageName = null;
+        let pageName = localStorage.getItem('meta_page_name') || null;
+
+        // Immediately reflect connection status without waiting for slower Meta Graph API calls
+        setMetaInfo(prev => ({
+          ...prev,
+          isConnected: data.is_connected,
+          pageId: data.page_id,
+          adAccountId: data.ad_account_id,
+        }));
+        setIsLoadingMeta(false);
+        setSelectedPage(data.page_id || '');
+        setSelectedAdAccount(data.ad_account_id || '');
+        localStorage.setItem('meta_is_connected', data.is_connected);
+        if (data.page_id) localStorage.setItem('meta_page_id', data.page_id);
+        if (data.ad_account_id) localStorage.setItem('meta_ad_account_id', data.ad_account_id);
         
         if (data.is_connected) {
           const authHeaders = { 'Authorization': `Bearer ${localStorage.getItem('jwt_token')}` };
@@ -80,15 +95,12 @@ const Profile = () => {
         }
         
         setMetaInfo({ isConnected: data.is_connected, pageId: data.page_id, pageName, adAccountId: data.ad_account_id });
-        setSelectedPage(data.page_id || '');
-        setSelectedAdAccount(data.ad_account_id || '');
-        if (data.ad_account_id) localStorage.setItem('meta_ad_account_id', data.ad_account_id);
-        localStorage.setItem('meta_is_connected', data.is_connected);
-        if (data.page_id) localStorage.setItem('meta_page_id', data.page_id);
         if (pageName) localStorage.setItem('meta_page_name', pageName);
       }
     } catch (error) {
       console.error('Failed to load meta status', error);
+    } finally {
+      setIsLoadingMeta(false);
     }
   };
 
@@ -219,11 +231,12 @@ const Profile = () => {
       headerActions={
         <button
           onClick={handleMetaConnect}
+          disabled={isLoadingMeta}
           className="btn btn-primary"
           style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.95rem', borderRadius: '9px' }}
         >
           <Globe size={14} />
-          {metaInfo.isConnected ? 'Reconnect Meta' : 'Connect Meta'}
+          {isLoadingMeta ? 'Checking Meta...' : (metaInfo.isConnected ? 'Reconnect Meta' : 'Connect Meta')}
         </button>
       }
     >
@@ -337,10 +350,10 @@ const Profile = () => {
                 fontWeight: 600,
                 background: 'var(--color-bg-tertiary)',
                 border: '1px solid var(--color-border)',
-                color: metaInfo.isConnected ? 'var(--color-accent)' : 'var(--color-text-muted)',
+                color: isLoadingMeta ? 'var(--color-text-muted)' : (metaInfo.isConnected ? 'var(--color-accent)' : 'var(--color-text-muted)'),
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: metaInfo.isConnected ? 'var(--color-accent)' : 'var(--color-text-muted)' }} />
-                {metaInfo.isConnected ? 'Connected' : 'Not Connected'}
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isLoadingMeta ? 'var(--color-text-muted)' : (metaInfo.isConnected ? 'var(--color-accent)' : 'var(--color-text-muted)') }} />
+                {isLoadingMeta ? 'Checking...' : (metaInfo.isConnected ? 'Connected' : 'Not Connected')}
               </span>
             </div>
 
@@ -351,10 +364,12 @@ const Profile = () => {
               </div>
               {!isEditingPage ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontWeight: 500, color: 'var(--color-text)' }}>
-                    {metaInfo.pageName
-                      ? metaInfo.pageName
-                      : metaInfo.pageId || (metaInfo.isConnected ? 'Account linked, no page selected' : 'Not Connected')}
+                  <span style={{ fontWeight: 500, color: isLoadingMeta ? 'var(--color-text-muted)' : 'var(--color-text)' }}>
+                    {isLoadingMeta
+                      ? 'Loading...'
+                      : metaInfo.pageName
+                        ? metaInfo.pageName
+                        : metaInfo.pageId || (metaInfo.isConnected ? 'Account linked, no page selected' : 'Not Connected')}
                   </span>
                   {metaInfo.isConnected && (
                     <button
@@ -396,13 +411,15 @@ const Profile = () => {
               </div>
               {!isEditingAdAccount ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontWeight: 500, color: 'var(--color-text)' }}>
-                    {metaInfo.adAccountId
-                      ? (() => {
-                          const acc = adAccounts.find(a => a.id === metaInfo.adAccountId || a.account_id === metaInfo.adAccountId.replace('act_', ''));
-                          return acc ? `${acc.name || 'Ad Account'} (${metaInfo.adAccountId})` : metaInfo.adAccountId;
-                        })()
-                      : (metaInfo.isConnected ? 'Account linked, no Ad Account selected' : 'Not Connected')}
+                  <span style={{ fontWeight: 500, color: isLoadingMeta ? 'var(--color-text-muted)' : 'var(--color-text)' }}>
+                    {isLoadingMeta
+                      ? 'Loading...'
+                      : metaInfo.adAccountId
+                        ? (() => {
+                            const acc = adAccounts.find(a => a.id === metaInfo.adAccountId || a.account_id === metaInfo.adAccountId.replace('act_', ''));
+                            return acc ? `${acc.name || 'Ad Account'} (${metaInfo.adAccountId})` : metaInfo.adAccountId;
+                          })()
+                        : (metaInfo.isConnected ? 'Account linked, no Ad Account selected' : 'Not Connected')}
                   </span>
                   {metaInfo.isConnected && (
                     <button

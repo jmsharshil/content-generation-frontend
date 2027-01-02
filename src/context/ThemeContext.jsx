@@ -1,29 +1,34 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-const ThemeContext = createContext();
+const ThemeContext = createContext({ isDark: false, toggleTheme: () => {} });
 
 export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(() => {
-    // Check local storage or default to false (Diamond light theme)
     const saved = localStorage.getItem('theme');
     return saved ? saved === 'dark' : false;
   });
 
   useEffect(() => {
-    // Update local storage
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    
-    // Apply data-theme attribute to body
+    const themeName = isDark ? 'dark' : 'light';
+    localStorage.setItem('theme', themeName);
+
+    const root = document.documentElement;
     if (isDark) {
-      document.body.removeAttribute('data-theme');
+      root.classList.add('dark');
+      root.removeAttribute('data-init-theme');
     } else {
-      document.body.setAttribute('data-theme', 'light');
+      root.classList.remove('dark');
     }
+    root.setAttribute('data-theme', themeName);
+    root.style.colorScheme = themeName;
+    document.body.setAttribute('data-theme', themeName);
   }, [isDark]);
 
-  const toggleTheme = () => setIsDark(!isDark);
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => !prev);
+  }, []);
 
   return (
     <ThemeContext.Provider value={{ isDark, toggleTheme }}>
